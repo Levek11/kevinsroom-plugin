@@ -34,6 +34,5 @@ inline double lowFreq (double v) noexcept  { return 35.0 * std::pow (500.0 / 35.
 inline double midFreq (double v) noexcept  { return 250.0 * std::pow (20.0, v); }
 inline double highFreq (double v) noexcept { return 1000.0 * std::pow (20.0, v); }
 inline double bandGainDb (double v) noexcept { return (v - 0.5) * 30.0; }   // +-15 dB, flat at noon
-inline double boostDb (double v) noexcept { return 30.0 * v; }              // 0 .. +30 dB
 
 } // namespace stompbox::board::tapers

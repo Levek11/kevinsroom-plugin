@@ -86,15 +86,15 @@ private:
 //==============================================================================
 /** Para Tone: the ParaEq MKII. Three fully parametric peaking bands (Q from
     wide ~1.5 octaves to narrow ~1/3 octave, +-15 dB; low 35-500 Hz, mid 250 Hz
-    - 5 kHz, high 1-20 kHz) and a clean 0..+30 dB boost. Everything centred =
-    flat. Mono or stereo. */
+    - 5 kHz, high 1-20 kHz) and VOLUME (-30 dB .. unity at noon .. +15 dB).
+    Everything centred = flat, unity. Mono or stereo. */
 class ParaTone final : public CleanPedal
 {
 public:
     ParaTone()
     {
         static const char* const ids[10] = { "lowQ", "lowFreq", "lowGain", "midQ", "midFreq", "midGain",
-                                             "highQ", "highFreq", "highGain", "boost" };
+                                             "highQ", "highFreq", "highGain", "volume" };
         for (size_t k = 0; k < 10; ++k) idx[k] = control ("paraTone", ids[k]);
     }
 
@@ -108,7 +108,7 @@ protected:
         bool changed = false;
         for (size_t k = 0; k < 10; ++k)
             if (v[idx[k]] != last[k]) { last[k] = v[idx[k]]; changed = true; }
-        boost = std::pow (10.0, boostDb (last[9]) / 20.0);
+        volume = levelKnob (last[9]);
         if (! changed) return;
 
         const double nyq = 0.45 * rate;
@@ -123,7 +123,7 @@ protected:
     double tick (double x, int c) noexcept override
     {
         for (auto& f : st[(size_t) c].f) x = f.process (x);
-        return x * boost;
+        return x * volume;
     }
 
 private:
@@ -131,7 +131,7 @@ private:
     std::array<Chan, 2> st;
     std::array<int, 10> idx {};
     std::array<float, 10> last {};
-    double rate = 48000.0, boost = 1.0;
+    double rate = 48000.0, volume = 1.0;
 };
 
 } // namespace stompbox::dsp

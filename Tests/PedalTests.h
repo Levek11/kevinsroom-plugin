@@ -968,8 +968,8 @@ void run (Check&& check)
         check (std::abs (at1k - 15.0) < 0.3, "Para Tone: a band boosts +15 dB at its frequency");
         check (wideOct > 8.0 && narrowOct < 4.0, "Para Tone: Q sets the width (wide ~1.5 oct, narrow ~1/3 oct)");
 
-        auto b = flat; set (b, "paraTone", "boost", 1.0f);
-        check (std::abs (gainDb (p, b, 0.01, 1000.0) - 30.0) < 0.1, "Para Tone: BOOST up to +30 dB, clean");
+        auto b = flat; set (b, "paraTone", "volume", 1.0f);
+        check (std::abs (gainDb (p, b, 0.01, 1000.0) - 15.0) < 0.1, "Para Tone: VOLUME unity at noon, up to +15 dB, clean");
 
         // Stereo: both sides EQ'd the same (it adapts to a mono or stereo chain).
         ParaTone s2; s2.prepare (48000.0, 256);

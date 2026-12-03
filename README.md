@@ -36,8 +36,8 @@ cab IR. Built for worship guitar, built in the cloud.
   gated together.
 - **Para Tone** (Empress ParaEq MKII), 1 slot, one footswitch: three
   parametric bands (low 35-500 Hz, mid 250 Hz-5 kHz, high 1-20 kHz, +-15 dB),
-  each with a Q knob from wide (left) to tight (right, ~1/3 octave), and a
-  clean 0 to +30 dB BOOST (on whenever the pedal is). Mono early on the
+  each with a Q knob from wide (left) to tight (right, ~1/3 octave), and
+  VOLUME (unity at noon, -30 to +15 dB). Mono early on the
   board; after a stereo pedal it EQs both sides.
 
 ## Open Sky and Time Machine (5)

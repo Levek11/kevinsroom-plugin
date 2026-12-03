@@ -170,7 +170,7 @@ static std::vector<PedalDef> build()
                      { "reduction", "REDUCTION", K::knob, 56.0f, 52.0f, 26.0f, 0.75f } } });
 
     // Para Tone: laid out like the ParaEq MKII: three band columns (Q on top,
-    // then FREQ, then GAIN), the name, and BOOST. One footswitch. Works mono or
+    // then FREQ, then GAIN), the name, and VOLUME. One footswitch. Works mono or
     // stereo: after a stereo pedal it processes both sides.
     {
         static constexpr std::uint32_t ink = 0xff1f1a2e;
@@ -190,7 +190,7 @@ static std::vector<PedalDef> build()
             p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 32.0f, 17.0f, 0.5f, 1, silver, dark });
             p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 54.0f, 17.0f, 0.5f, 1, silver, dark });
         }
-        p.controls.push_back ({ "boost", "BOOST", K::knob, 24.0f, 100.0f, 9.0f, 0.0f });   // below the name, as on the MKII
+        p.controls.push_back ({ "volume", "VOLUME", K::knob, 24.0f, 100.0f, 9.0f, 0.5f });   // below the name, where the MKII has its boost
         v.push_back (p);
     }
 

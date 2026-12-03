@@ -168,7 +168,7 @@ static juce::String unitValue (const PedalDef& def, const ControlDef& c, float v
         if (is ("midFreq"))  return hzText (tp::midFreq (v));
         if (is ("highFreq")) return hzText (tp::highFreq (v));
         if (is ("lowGain") || is ("midGain") || is ("highGain")) return dbText (tp::bandGainDb (v));
-        if (is ("boost")) return dbText (tp::boostDb (v));
+        if (is ("volume")) return v <= 0.0f ? juce::String ("OFF") : dbText (v < 0.5f ? (v - 0.5) * 60.0 : (v - 0.5) * 30.0);
     }
     return {};
 }
