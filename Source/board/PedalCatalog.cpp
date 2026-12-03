@@ -175,7 +175,7 @@ static std::vector<PedalDef> build()
     {
         static constexpr std::uint32_t ink = 0xff1f1a2e;
         PedalDef p { "paraTone", "PARA TONE", "EQUALIZER", "Empress ParaEq MKII",
-                     0xff8d73c7, ink, 1, false, 1, 79.0f, 11.0f, D::none, "", 0, 0, {} };
+                     0xff8d73c7, ink, 1, false, 1, 83.0f, 11.0f, D::none, "", 0, 0, {} };
         const float bandX[3] = { 20.0f, 56.0f, 92.0f };
         const char* const qIds[3] = { "lowQ", "midQ", "highQ" };
         const char* const fIds[3] = { "lowFreq", "midFreq", "highFreq" };
@@ -185,12 +185,12 @@ static std::vector<PedalDef> build()
         const char* const gLabels[3] = { "LOW GAIN", "MID GAIN", "HIGH GAIN" };
         for (int b = 0; b < 3; ++b)
         {
-            p.controls.push_back ({ qIds[b], qLabels[b], K::knob, bandX[b], 12.0f, 9.0f, 0.5f });
+            p.controls.push_back ({ qIds[b], qLabels[b], K::knob, bandX[b], 14.5f, 9.0f, 0.5f });
             p.controls.back().qIcons = true;
-            p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 32.0f, 17.0f, 0.5f, 1, silver, dark });
-            p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 54.0f, 17.0f, 0.5f, 1, silver, dark });
+            p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 34.5f, 17.0f, 0.5f, 1, silver, dark });
+            p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 58.0f, 17.0f, 0.5f, 1, silver, dark });
         }
-        p.controls.push_back ({ "volume", "VOLUME", K::knob, 24.0f, 100.0f, 9.0f, 0.5f });   // below the name, where the MKII has its boost
+        p.controls.push_back ({ "volume", "VOLUME", K::knob, 24.0f, 101.0f, 9.0f, 0.5f });   // below the name, where the MKII has its boost
         v.push_back (p);
     }
 
