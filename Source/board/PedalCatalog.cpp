@@ -189,10 +189,12 @@ static std::vector<PedalDef> build()
             p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 36.0f, 20.0f, 0.5f, 1, silver, dark });
             p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 63.0f, 20.0f, 0.5f, 1, silver, dark });
         }
-        p.controls.push_back ({ "lowCut",    "LOW CUT",  K::knob, 174.0f, 16.0f, 13.0f, 0.0f });
-        p.controls.push_back ({ "highCut",   "HIGH CUT", K::knob, 214.0f, 16.0f, 13.0f, 1.0f });
-        p.controls.push_back ({ "lowShelf",  "LOW",      K::knob, 174.0f, 42.0f, 13.0f, 0.5f });
-        p.controls.push_back ({ "highShelf", "HIGH",     K::knob, 214.0f, 42.0f, 13.0f, 0.5f });
+        // The Deluxe's row of four minis (low cut, low shelf, high shelf, high cut,
+        // left to right) folded into two rows so it reads in the same order.
+        p.controls.push_back ({ "lowCut",    "LOW CUT",    K::knob, 174.0f, 16.0f, 13.0f, 0.0f });
+        p.controls.push_back ({ "highCut",   "HIGH CUT",   K::knob, 214.0f, 42.0f, 13.0f, 1.0f });
+        p.controls.push_back ({ "lowShelf",  "LOW SHELF",  K::knob, 214.0f, 16.0f, 13.0f, 0.5f });
+        p.controls.push_back ({ "highShelf", "HIGH SHELF", K::knob, 174.0f, 42.0f, 13.0f, 0.5f });
         p.controls.push_back ({ "boost",     "BOOST",    K::knob, 194.0f, 66.0f, 13.0f, 0.0f });
         v.push_back (p);
     }
