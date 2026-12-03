@@ -5,6 +5,7 @@
 #include "pedals/Utility.h"
 #include "pedals/OpenSky.h"
 #include "pedals/TimeMachine.h"
+#include "pedals/GateEq.h"
 
 namespace stompbox
 {
@@ -32,6 +33,8 @@ Engine::Engine()
     pedals[(size_t) board::indexOf ("sculptor")]   = std::make_unique<dsp::Sculptor>();
     pedals[(size_t) board::indexOf ("openSky")]    = std::make_unique<dsp::OpenSky>();
     pedals[(size_t) board::indexOf ("timeMachine")] = std::make_unique<dsp::TimeMachine>();
+    pedals[(size_t) board::indexOf ("suppressor")] = std::make_unique<dsp::Suppressor>();
+    pedals[(size_t) board::indexOf ("paraTone")]   = std::make_unique<dsp::ParaTone>();
 
     const auto& cat = board::catalog();
     for (size_t i = 0; i < cat.size(); ++i)

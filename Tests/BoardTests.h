@@ -33,15 +33,15 @@ void run (Check&& check)
 {
     std::cout << "\nPedalboard\n";
 
-    check (catalog().size() == (size_t) numPedals, "catalog has all 13 pedals");
+    check (catalog().size() == (size_t) numPedals, "catalog has all 15 pedals");
     {
         int twoSlot = 0, stereo = 0;
         for (const auto& p : catalog()) { twoSlot += p.slots == 2; stereo += p.stereo; }
-        check (twoSlot == 3 && stereo == 3, "3 two-slot pedals (Open Sky, Time Machine, Nutrient), 3 stereo");
+        check (twoSlot == 4 && stereo == 3, "4 two-slot pedals (Open Sky, Time Machine, Nutrient, Para Tone), 3 stereo");
     }
 
     BoardModel b;
-    check (b.numOnShelf() == 13 && b.columns() == 5 && b.rows() == 2, "new board: Medium (2 x 5), all 13 on the shelf");
+    check (b.numOnShelf() == numPedals && b.columns() == 5 && b.rows() == 2, "new board: Medium (2 x 5), all 15 on the shelf");
 
     // Signal order: bottom-right first, right to left, then the top row.
     b.place (idx ("hotRod"), 9);

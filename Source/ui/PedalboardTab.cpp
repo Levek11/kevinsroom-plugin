@@ -588,10 +588,10 @@ void PedalboardTab::drawShelf (juce::Graphics& g)
     g.setColour (juce::Colour (0xffd6d2c8));
     g.setFont (Fonts::ui (12.0f));
     const int onShelf = model.numOnShelf();
-    g.drawText (juce::String (onShelf) + " of 13 on the shelf", head, juce::Justification::right);
+    g.drawText (juce::String (onShelf) + " of " + juce::String (numPedals) + " on the shelf", head, juce::Justification::right);
 
     // Planks
-    for (int row = 0; row < 4; ++row)
+    for (int row = 0; row < 5; ++row)
     {
         const auto plank = juce::Rectangle<float> (aside.getX() + 28.0f, 64.0f + (float) row * 150.0f + 112.0f, aside.getWidth() - 56.0f, 14.0f);
         juce::DropShadow (juce::Colours::black.withAlpha (0.35f), 12, { 0, 10 }).drawForRectangle (g, plank.toNearestInt());

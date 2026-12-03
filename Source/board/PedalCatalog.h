@@ -58,12 +58,12 @@ struct PedalDef
     static constexpr float height = 168.0f;
 };
 
-/** The 13 pedals, in shelf order. */
+/** The 15 pedals, in shelf order. */
 const std::vector<PedalDef>& catalog();
 
 /** Index into catalog() for an id, or -1. */
 int indexOf (const char* id);
 
-constexpr int numPedals = 13;
+constexpr int numPedals = 15;
 
 } // namespace stompbox::board

@@ -160,6 +160,43 @@ static std::vector<PedalDef> build()
                      { "ratio",   "RATIO",   K::knob, 70.0f, 66.0f, 14.0f, 0.0f, 5, 0xff161618, 0xfff4f1ea, "4:1|8:1|12:1|20:1|ALL" },
                      { "mix",     "MIX",     K::knob, 97.0f, 66.0f, 14.0f, 1.0f } } });
 
+    // --- Row 5: noise gate and parametric EQ ---------------------------------------
+    // Suppressor: inline noise gate (no effects loop). Layout as the Silencer:
+    // RELEASE and THRESH on top, REDUCTION centred below.
+    v.push_back ({ "suppressor", "SUPPRESSOR", "NOISE GATE", "Electro-Harmonix Silencer",
+                   0xff2a2e33, 0xfff1ede5, 1, false, 1, 86.0f, 10.5f, D::none, "", 0, 0,
+                   { { "release",   "RELEASE",   K::knob, 26.0f, 22.0f, 26.0f, 0.30f },
+                     { "threshold", "THRESH",    K::knob, 86.0f, 22.0f, 26.0f, 0.30f },
+                     { "reduction", "REDUCTION", K::knob, 56.0f, 52.0f, 26.0f, 0.75f } } });
+
+    // Para Tone: three fully parametric bands (Q, FREQ, GAIN per band), low cut,
+    // low shelf, high shelf, high cut and a clean boost. Works mono or stereo:
+    // after a stereo pedal it processes both sides.
+    {
+        static constexpr std::uint32_t ink = 0xff1f1a2e;
+        PedalDef p { "paraTone", "PARA TONE", "EQUALIZER", "Empress ParaEq MKII Deluxe",
+                     0xff8d73c7, ink, 2, false, 1, 92.0f, 13.0f, D::none, "", 0, 0, {} };
+        const float bandX[3] = { 30.0f, 78.0f, 126.0f };
+        const char* const qIds[3] = { "lowQ", "midQ", "highQ" };
+        const char* const fIds[3] = { "lowFreq", "midFreq", "highFreq" };
+        const char* const gIds[3] = { "lowGain", "midGain", "highGain" };
+        const char* const qLabels[3] = { "LOW Q", "MID Q", "HIGH Q" };
+        const char* const fLabels[3] = { "LOW FREQ", "MID FREQ", "HIGH FREQ" };
+        const char* const gLabels[3] = { "LOW GAIN", "MID GAIN", "HIGH GAIN" };
+        for (int b = 0; b < 3; ++b)
+        {
+            p.controls.push_back ({ qIds[b], qLabels[b], K::knob, bandX[b], 13.0f, 11.0f, 0.5f });
+            p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 36.0f, 20.0f, 0.5f, 1, silver, dark });
+            p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 63.0f, 20.0f, 0.5f, 1, silver, dark });
+        }
+        p.controls.push_back ({ "lowCut",    "LOW CUT",  K::knob, 174.0f, 16.0f, 13.0f, 0.0f });
+        p.controls.push_back ({ "highCut",   "HIGH CUT", K::knob, 214.0f, 16.0f, 13.0f, 1.0f });
+        p.controls.push_back ({ "lowShelf",  "LOW",      K::knob, 174.0f, 42.0f, 13.0f, 0.5f });
+        p.controls.push_back ({ "highShelf", "HIGH",     K::knob, 214.0f, 42.0f, 13.0f, 0.5f });
+        p.controls.push_back ({ "boost",     "BOOST",    K::knob, 194.0f, 66.0f, 13.0f, 0.0f });
+        v.push_back (p);
+    }
+
     return v;
 }
 

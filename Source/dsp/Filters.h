@@ -75,20 +75,22 @@ public:
         set (1.0 + al * A, -2.0 * c, 1.0 - al * A, 1.0 + al / A, -2.0 * c, 1.0 - al / A);
     }
 
-    void setLowShelf (double f, double gainDb, double fs) noexcept
+    /** slope 1 = the usual shelf; lower = gentler, Baxandall-like. */
+    void setLowShelf (double f, double gainDb, double fs, double slope = 1.0) noexcept
     {
         const double A = std::pow (10.0, gainDb / 40.0);
         const double w = 2.0 * pi * clampF (f, fs) / fs, c = std::cos (w), s = std::sin (w);
-        const double al = s / 2.0 * std::sqrt (2.0), sa = 2.0 * std::sqrt (A) * al;
+        const double al = s / 2.0 * std::sqrt ((A + 1.0 / A) * (1.0 / slope - 1.0) + 2.0), sa = 2.0 * std::sqrt (A) * al;
         set (A * ((A + 1) - (A - 1) * c + sa), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - sa),
              (A + 1) + (A - 1) * c + sa, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - sa);
     }
 
-    void setHighShelf (double f, double gainDb, double fs) noexcept
+    /** slope 1 = the usual shelf; lower = gentler, Baxandall-like. */
+    void setHighShelf (double f, double gainDb, double fs, double slope = 1.0) noexcept
     {
         const double A = std::pow (10.0, gainDb / 40.0);
         const double w = 2.0 * pi * clampF (f, fs) / fs, c = std::cos (w), s = std::sin (w);
-        const double al = s / 2.0 * std::sqrt (2.0), sa = 2.0 * std::sqrt (A) * al;
+        const double al = s / 2.0 * std::sqrt ((A + 1.0 / A) * (1.0 / slope - 1.0) + 2.0), sa = 2.0 * std::sqrt (A) * al;
         set (A * ((A + 1) + (A - 1) * c + sa), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - sa),
              (A + 1) - (A - 1) * c + sa, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - sa);
     }

@@ -8,6 +8,7 @@
 #include "dsp/pedals/Utility.h"
 #include "dsp/pedals/OpenSky.h"
 #include "dsp/pedals/TimeMachine.h"
+#include "dsp/pedals/GateEq.h"
 #include "dsp/Engine.h"
 
 namespace pedaltests
@@ -881,6 +882,121 @@ void run (Check&& check)
         float* chs[2] = { a.data(), b.data() };
         q.process (chs, 2, 512, v.data(), false, {});
         check (echo > 0.01 && a[100] == 0.123f && b[511] == 0.123f, "Time Machine: repeats carry on when switched off; off = untouched");
+    }
+
+    // --- Suppressor and Para Tone ---------------------------------------------------
+    std::cout << "\nSuppressor and Para Tone\n";
+    {
+        namespace tp = board::tapers;
+        const double fsr = 48000.0;
+        // A note (-12 dBFS) for 0.5 s, then only hiss at -66 dBFS.
+        auto run = [&] (std::vector<float> v, std::vector<float>& out, int numCh = 1)
+        {
+            Suppressor p; p.prepare (fsr, 256);
+            const int n = (int) (fsr * 1.5);
+            out.assign ((size_t) n, 0.0f);
+            std::vector<float> r ((size_t) n);
+            Noise nz;
+            for (int i = 0; i < n; ++i)
+            {
+                const double hiss = 0.0005 * nz.next();
+                out[(size_t) i] = (float) ((i < fsr / 2 ? 0.25 * std::sin (2 * pi * 196.0 * i / fsr) : 0.0) + hiss);
+                r[(size_t) i] = out[(size_t) i];
+            }
+            for (int i = 0; i < n; i += 256)
+            {
+                float* ch[2] = { out.data() + i, r.data() + i };
+                p.process (ch, numCh, std::min (256, n - i), v.data(), true, {});
+            }
+            return r;
+        };
+        auto d = defaults ("suppressor");
+        std::vector<float> y;
+        run (d, y);
+        // Expected: note passes; after RELEASE the hiss drops by the REDUCTION.
+        const double rel = tp::gateReleaseSeconds (d[0]), red = tp::gateReductionDb (d[2]);
+        std::vector<float> dry; { auto off = d; off[1] = 0.0f; run (off, dry); }
+        const double noteDb = 20.0 * std::log10 (rms (y, 4800, 24000) / rms (dry, 4800, 24000));
+        const int after = (int) (fsr * (0.5 + rel + 0.05));
+        const double hissDb = 20.0 * std::log10 (rms (y, after, after + 9600) / rms (dry, after, after + 9600));
+        std::cout << "    Suppressor defaults (thresh " << juce::String (-80.0 + 65.0 * d[1], 1) << " dB, release "
+                  << juce::String (rel * 1000.0, 0) << " ms, reduction " << juce::String (red, 1) << " dB): note "
+                  << juce::String (noteDb, 2) << " dB, hiss after release " << juce::String (hissDb, 1) << " dB\n";
+        check (std::abs (noteDb) < 0.1, "Suppressor: notes pass untouched");
+        check (std::abs (hissDb - red) < 3.0, "Suppressor: the hiss drops by the REDUCTION setting once the note ends");
+        check (std::abs (20.0 * std::log10 (rms (dry, after, after + 9600) / 0.0005 * std::sqrt (3.0))) < 1.0,
+               "Suppressor: THRESH fully left = gate always open");
+
+        // Release timing: halfway through RELEASE the gate is about halfway down (in dB).
+        auto slow = d; slow[0] = 0.75f;   // ~1.07 s
+        run (slow, y);
+        const double relSlow = tp::gateReleaseSeconds (0.75);
+        const int mid = (int) (fsr * (0.5 + 0.004 + relSlow * 0.5));
+        const double midDb = 20.0 * std::log10 (rms (y, mid - 480, mid + 480) / rms (dry, mid - 480, mid + 480));
+        check (midDb < -10.0 && midDb > -45.0, "Suppressor: RELEASE fades the gate out gradually ("
+               + juce::String (midDb, 1) + " dB halfway through " + juce::String (relSlow, 2) + " s)");
+
+        auto boostNoise = d; boostNoise[2] = 0.0f;   // +4 dB
+        run (boostNoise, y);
+        const double plusDb = 20.0 * std::log10 (rms (y, after, after + 9600) / rms (dry, after, after + 9600));
+        check (std::abs (plusDb - 4.0) < 0.5, "Suppressor: REDUCTION fully left boosts by +4 dB, as on the Silencer");
+
+        auto r = run (d, y, 2);
+        bool linked = true;
+        for (size_t i = 0; i < y.size(); ++i) linked = linked && y[i] == r[i];
+        Suppressor q;
+        check (linked && bypassExact (q, defaults ("suppressor")), "Suppressor: stereo sides gated together; off = untouched");
+    }
+
+    {
+        namespace tp = board::tapers;
+        ParaTone p;
+        auto flat = defaults ("paraTone");
+        double worstFlat = 0.0;
+        for (double hz : { 30.0, 100.0, 440.0, 1000.0, 3000.0, 10000.0 })
+            worstFlat = std::max (worstFlat, std::abs (gainDb (p, flat, 0.1, hz)));
+        check (worstFlat < 0.1, "Para Tone: everything centred = flat (worst " + juce::String (worstFlat, 3) + " dB)");
+
+        auto mid = flat;
+        set (mid, "paraTone", "midGain", 1.0f);
+        set (mid, "paraTone", "midFreq", (float) (std::log (1000.0 / 250.0) / std::log (20.0)));   // 1 kHz
+        const double at1k = gainDb (p, mid, 0.05, 1000.0);
+        set (mid, "paraTone", "midQ", 0.0f); const double wideOct = gainDb (p, mid, 0.05, 1414.0);
+        set (mid, "paraTone", "midQ", 1.0f); const double narrowOct = gainDb (p, mid, 0.05, 1414.0);
+        std::cout << "    Para Tone mid +15 dB at 1 kHz: " << juce::String (at1k, 2) << " dB; half an octave up: wide Q "
+                  << juce::String (wideOct, 1) << " dB, narrow Q " << juce::String (narrowOct, 1) << " dB\n";
+        check (std::abs (at1k - 15.0) < 0.3, "Para Tone: a band boosts +15 dB at its frequency");
+        check (wideOct > 8.0 && narrowOct < 4.0, "Para Tone: Q sets the width (wide ~1.5 oct, narrow ~1/3 oct)");
+
+        auto cut = flat; set (cut, "paraTone", "lowCut", 0.5f);   // 80 Hz
+        const double atCorner = gainDb (p, cut, 0.1, 80.0), twoOctBelow = gainDb (p, cut, 0.1, 20.0);
+        auto hc = flat; set (hc, "paraTone", "highCut", 0.5f);    // 3 kHz
+        const double hcCorner = gainDb (p, hc, 0.1, 3000.0), hcAbove = gainDb (p, hc, 0.1, 12000.0);
+        std::cout << "    Low cut 80 Hz: " << juce::String (atCorner, 1) << " dB at 80, " << juce::String (twoOctBelow, 1)
+                  << " dB at 20 Hz; high cut 3 kHz: " << juce::String (hcCorner, 1) << " dB at 3k, " << juce::String (hcAbove, 1) << " dB at 12k\n";
+        check (std::abs (atCorner + 3.0) < 0.5 && std::abs (twoOctBelow + 24.0) < 2.0, "Para Tone: LOW CUT is 12 dB/oct, -3 dB at the set frequency");
+        check (std::abs (hcCorner + 3.0) < 0.5 && hcAbove < -20.0, "Para Tone: HIGH CUT is 12 dB/oct, -3 dB at the set frequency");
+
+        auto sh = flat; set (sh, "paraTone", "lowShelf", 1.0f); set (sh, "paraTone", "highShelf", 0.0f);
+        const double lo = gainDb (p, sh, 0.02, 30.0), hi = gainDb (p, sh, 0.1, 12000.0), m = gainDb (p, sh, 0.1, 600.0);
+        std::cout << "    Shelves (+15 low, -15 high): 30 Hz " << juce::String (lo, 1) << " dB, 600 Hz " << juce::String (m, 1)
+                  << " dB, 12 kHz " << juce::String (hi, 1) << " dB\n";
+        check (lo > 12.0 && hi < -12.0 && std::abs (m) < 4.0, "Para Tone: low and high shelves, +-15 dB, gentle");
+
+        auto b = flat; set (b, "paraTone", "boost", 1.0f);
+        check (std::abs (gainDb (p, b, 0.01, 1000.0) - 30.0) < 0.1, "Para Tone: BOOST up to +30 dB, clean");
+
+        // Stereo: both sides EQ'd the same (it adapts to a mono or stereo chain).
+        ParaTone s2; s2.prepare (48000.0, 256);
+        std::vector<float> l (4800), rr (4800);
+        Noise nz; for (size_t i = 0; i < l.size(); ++i) l[i] = rr[i] = (float) (0.1 * nz.next());
+        for (size_t i = 0; i < l.size(); i += 256)
+        {
+            float* ch[2] = { l.data() + i, rr.data() + i };
+            s2.process (ch, 2, (int) std::min<size_t> (256, l.size() - i), mid.data(), true, {});
+        }
+        bool same = true; for (size_t i = 0; i < l.size(); ++i) same = same && l[i] == rr[i];
+        check (same && bypassExact (p, flat), "Para Tone: stereo in, stereo out (both sides alike); off = untouched");
     }
 
     // --- Chain ------------------------------------------------------------------

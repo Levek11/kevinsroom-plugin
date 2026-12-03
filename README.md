@@ -13,7 +13,8 @@ cab IR. Built for worship guitar, built in the cloud.
 | 2b | First pedal sounds: Hot Rod, Golden Hour, Afterglow | Done |
 | 3 | Overdrives: Blue Highway, Scotland, Nutrient | Done |
 | 4 + 6 | Compressors, tuner and EQ: Pacific 76, Silver 76, Fresh Squeeze, True Tone, Sculptor | Done |
-| 5 | Time Machine, Open Sky | **In this build** |
+| 5 | Time Machine, Open Sky | Done |
+| 7 | Suppressor, Para Tone | **In this build** |
 
 ## The pedalboard (2a)
 
@@ -26,6 +27,19 @@ cab IR. Built for worship guitar, built in the cloud.
 - A pedal put back on the shelf returns to its default settings.
 - Everything is saved with the Logic project. Pedals pass audio through
   unchanged until their sound arrives (step noted in each close-up).
+
+## Suppressor and Para Tone (7)
+
+- **Suppressor** (EHX Silencer): inline noise gate. THRESH fully left = always
+  open, then -80 to -15 dBFS; REDUCTION +4 dB to -70 dB; RELEASE 8 ms to 4 s.
+  Opens in 0.5 ms, 4 dB of hysteresis so it never chatters; stereo sides are
+  gated together.
+- **Para Tone** (Empress ParaEq MKII Deluxe), one footswitch: three
+  parametric bands (Q 1-4, low 35-500 Hz, mid 250 Hz-5 kHz, high 1-20 kHz,
+  +-15 dB), 12 dB/oct LOW CUT (10-330 Hz) and HIGH CUT (1.5-22 kHz), gentle
+  LOW (200 Hz) and HIGH (1.5 kHz) shelves +-15 dB, and a clean 0 to +30 dB
+  BOOST (on whenever the pedal is). Mono early on the board; after a stereo
+  pedal it EQs both sides.
 
 ## Open Sky and Time Machine (5)
 

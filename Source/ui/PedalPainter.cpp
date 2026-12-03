@@ -1,5 +1,6 @@
 #include "PedalPainter.h"
 #include "board/Machines.h"
+#include "board/Tapers.h"
 #include "StompLookAndFeel.h"
 
 namespace stompbox::ui
@@ -139,10 +140,48 @@ juce::String PedalPainter::displayText (const PedalDef& def, const BoardModel::P
     return def.displayText;
 }
 
+static juce::String hzText (double hz)
+{
+    return hz >= 1000.0 ? juce::String (hz / 1000.0, hz >= 10000.0 ? 1 : 2) + " kHz" : juce::String (juce::roundToInt (hz)) + " Hz";
+}
+
+static juce::String dbText (double db)
+{
+    return (db > 0.05 ? "+" : "") + juce::String (std::abs (db) < 0.05 ? 0.0 : db, 1) + " dB";
+}
+
+/** Suppressor and Para Tone: real units. Returns "" for other pedals. */
+static juce::String unitValue (const PedalDef& def, const ControlDef& c, float v)
+{
+    namespace tp = stompbox::board::tapers;
+    const auto is = [&] (const char* id) { return std::strcmp (c.id, id) == 0; };
+    if (std::strcmp (def.id, "suppressor") == 0)
+    {
+        if (is ("threshold")) { double db; return tp::gateThreshold (v, db) ? juce::String (juce::roundToInt (db)) + " dB" : juce::String ("OFF"); }
+        if (is ("reduction")) return dbText (tp::gateReductionDb (v));
+        if (is ("release"))   return secondsText (tp::gateReleaseSeconds (v));
+    }
+    else if (std::strcmp (def.id, "paraTone") == 0)
+    {
+        if (is ("lowQ") || is ("midQ") || is ("highQ")) return "Q " + juce::String (tp::bandQ (v), 1);
+        if (is ("lowFreq"))  return hzText (tp::lowFreq (v));
+        if (is ("midFreq"))  return hzText (tp::midFreq (v));
+        if (is ("highFreq")) return hzText (tp::highFreq (v));
+        if (is ("lowGain") || is ("midGain") || is ("highGain")) return dbText (tp::bandGainDb (v));
+        if (is ("lowCut"))  return v <= 0.002f ? juce::String ("OFF") : hzText (tp::lowCutHz (v));
+        if (is ("highCut")) return v >= 0.998f ? juce::String ("OFF") : hzText (tp::highCutHz (v));
+        if (is ("lowShelf") || is ("highShelf")) return dbText (tp::shelfDb (v));
+        if (is ("boost")) return dbText (tp::boostDb (v));
+    }
+    return {};
+}
+
 juce::String PedalPainter::valueText (const PedalDef& def, const BoardModel::PedalState& st, int index)
 {
     const auto& c = def.controls[(size_t) index];
     const float v = st.values[(size_t) index];
+    if (auto u = unitValue (def, c, v); u.isNotEmpty())
+        return u;
     if (isBigDigital (def) && c.kind == ControlDef::Kind::knob && c.positions <= 1)
         return bigDigitalValue (def, st, c, v);
     if (c.msMax > 0.0f)
