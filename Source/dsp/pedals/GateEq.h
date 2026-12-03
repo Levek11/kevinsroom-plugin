@@ -3,7 +3,7 @@
 #include "Pedal.h"
 #include "board/Tapers.h"
 
-// Suppressor (EHX Silencer noise gate) and Para Tone (Empress ParaEq MKII Deluxe).
+// Suppressor (EHX Silencer noise gate) and Para Tone (Empress ParaEq MKII).
 
 namespace stompbox::dsp
 {
@@ -84,20 +84,18 @@ private:
 };
 
 //==============================================================================
-/** Para Tone: three fully parametric peaking bands (continuous Q 1..4,
-    +-15 dB), a 12 dB/oct low cut (10-330 Hz) and high cut (1.5-22 kHz), gentle
-    Baxandall-style low (200 Hz) and high (1.5 kHz) shelves, +-15 dB, and a
-    clean 0..+30 dB boost. Chain: low cut -> low shelf -> low, mid, high bands
-    -> high shelf -> high cut -> boost. Everything centred = flat; low cut fully
-    left and high cut fully right = out of the circuit. Mono or stereo. */
+/** Para Tone: the ParaEq MKII. Three fully parametric peaking bands (Q from
+    wide ~1.5 octaves to narrow ~1/3 octave, +-15 dB; low 35-500 Hz, mid 250 Hz
+    - 5 kHz, high 1-20 kHz) and a clean 0..+30 dB boost. Everything centred =
+    flat. Mono or stereo. */
 class ParaTone final : public CleanPedal
 {
 public:
     ParaTone()
     {
-        static const char* const ids[14] = { "lowQ", "lowFreq", "lowGain", "midQ", "midFreq", "midGain",
-                                             "highQ", "highFreq", "highGain", "lowCut", "highCut", "lowShelf", "highShelf", "boost" };
-        for (size_t k = 0; k < 14; ++k) idx[k] = control ("paraTone", ids[k]);
+        static const char* const ids[10] = { "lowQ", "lowFreq", "lowGain", "midQ", "midFreq", "midGain",
+                                             "highQ", "highFreq", "highGain", "boost" };
+        for (size_t k = 0; k < 10; ++k) idx[k] = control ("paraTone", ids[k]);
     }
 
 protected:
@@ -108,42 +106,32 @@ protected:
     {
         using namespace board::tapers;
         bool changed = false;
-        for (size_t k = 0; k < 14; ++k)
+        for (size_t k = 0; k < 10; ++k)
             if (v[idx[k]] != last[k]) { last[k] = v[idx[k]]; changed = true; }
-        boost = std::pow (10.0, boostDb (last[13]) / 20.0);
+        boost = std::pow (10.0, boostDb (last[9]) / 20.0);
         if (! changed) return;
 
         const double nyq = 0.45 * rate;
-        lowCutOn = last[9] > 0.002f;
-        highCutOn = last[10] < 0.998f;
         for (auto& c : st)
         {
-            c.f[0].setHighpass (lowCutHz (last[9]), 0.7071, rate);
-            c.f[1].setLowShelf (200.0, shelfDb (last[11]), rate, 0.5);
-            c.f[2].setPeak (std::min (nyq, lowFreq (last[1])),  bandQ (last[0]), bandGainDb (last[2]), rate);
-            c.f[3].setPeak (std::min (nyq, midFreq (last[4])),  bandQ (last[3]), bandGainDb (last[5]), rate);
-            c.f[4].setPeak (std::min (nyq, highFreq (last[7])), bandQ (last[6]), bandGainDb (last[8]), rate);
-            c.f[5].setHighShelf (1500.0, shelfDb (last[12]), rate, 0.5);
-            c.f[6].setLowpass (std::min (nyq, highCutHz (last[10])), 0.7071, rate);
+            c.f[0].setPeak (std::min (nyq, lowFreq (last[1])),  bandQ (last[0]), bandGainDb (last[2]), rate);
+            c.f[1].setPeak (std::min (nyq, midFreq (last[4])),  bandQ (last[3]), bandGainDb (last[5]), rate);
+            c.f[2].setPeak (std::min (nyq, highFreq (last[7])), bandQ (last[6]), bandGainDb (last[8]), rate);
         }
     }
 
     double tick (double x, int c) noexcept override
     {
-        auto& f = st[(size_t) c].f;
-        if (lowCutOn) x = f[0].process (x);
-        for (size_t k = 1; k < 6; ++k) x = f[k].process (x);
-        if (highCutOn) x = f[6].process (x);
+        for (auto& f : st[(size_t) c].f) x = f.process (x);
         return x * boost;
     }
 
 private:
-    struct Chan { std::array<Biquad, 7> f; };
+    struct Chan { std::array<Biquad, 3> f; };
     std::array<Chan, 2> st;
-    std::array<int, 14> idx {};
-    std::array<float, 14> last {};
+    std::array<int, 10> idx {};
+    std::array<float, 10> last {};
     double rate = 48000.0, boost = 1.0;
-    bool lowCutOn = false, highCutOn = false;
 };
 
 } // namespace stompbox::dsp

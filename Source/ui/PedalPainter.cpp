@@ -168,9 +168,6 @@ static juce::String unitValue (const PedalDef& def, const ControlDef& c, float v
         if (is ("midFreq"))  return hzText (tp::midFreq (v));
         if (is ("highFreq")) return hzText (tp::highFreq (v));
         if (is ("lowGain") || is ("midGain") || is ("highGain")) return dbText (tp::bandGainDb (v));
-        if (is ("lowCut"))  return v <= 0.002f ? juce::String ("OFF") : hzText (tp::lowCutHz (v));
-        if (is ("highCut")) return v >= 0.998f ? juce::String ("OFF") : hzText (tp::highCutHz (v));
-        if (is ("lowShelf") || is ("highShelf")) return dbText (tp::shelfDb (v));
         if (is ("boost")) return dbText (tp::boostDb (v));
     }
     return {};
@@ -206,6 +203,30 @@ juce::String PedalPainter::valueText (const PedalDef& def, const BoardModel::Ped
 }
 
 //==============================================================================
+/** Q legends: a wide arch on the left (fully CCW = wide Q) and a narrow peak on
+    the right (fully CW = tight Q); the sweep runs smoothly between them. */
+static void drawQIcons (juce::Graphics& g, const ControlDef& c, juce::Colour ink)
+{
+    const float r = c.size * 0.5f;
+    auto arch = [&] (juce::Point<float> base, float halfWidth, float height, float sharp)
+    {
+        // A bell: flat feet, rising to a peak; sharp = 0 round .. 1 pointed
+        juce::Path p;
+        const int steps = 16;
+        for (int k = 0; k <= steps; ++k)
+        {
+            const float t = -1.0f + 2.0f * (float) k / (float) steps;
+            const float round = std::pow (std::cos (t * 1.5707963f), 1.0f + 3.0f * sharp);
+            const juce::Point<float> pt { base.x + t * halfWidth, base.y - height * round };
+            if (k == 0) p.startNewSubPath (pt); else p.lineTo (pt);
+        }
+        g.strokePath (p, juce::PathStrokeType (0.55f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    };
+    g.setColour (ink.withAlpha (0.9f));
+    arch ({ c.x - r - 4.2f, c.y + 1.2f }, 3.2f, 2.6f, 0.0f);   // wide
+    arch ({ c.x + r + 4.2f, c.y + 1.2f }, 1.1f, 2.8f, 1.0f);   // narrow
+}
+
 static void drawKnob (juce::Graphics& g, const ControlDef& c, float value)
 {
     const auto r = juce::Rectangle<float> (c.size, c.size).withCentre ({ c.x, c.y });
@@ -430,7 +451,7 @@ void PedalPainter::draw (juce::Graphics& g, const PedalDef& def, const BoardMode
         const float v = i < st.values.size() ? st.values[i] : c.defaultValue;
         switch (c.kind)
         {
-            case ControlDef::Kind::knob:   drawKnob (g, c, v); break;
+            case ControlDef::Kind::knob:   drawKnob (g, c, v); if (c.qIcons) drawQIcons (g, c, text); break;
             case ControlDef::Kind::toggle: drawToggle (g, c, v); break;
             case ControlDef::Kind::slider: drawSlider (g, c, v); break;
         }

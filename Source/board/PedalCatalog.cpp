@@ -169,14 +169,14 @@ static std::vector<PedalDef> build()
                      { "threshold", "THRESH",    K::knob, 86.0f, 22.0f, 26.0f, 0.30f },
                      { "reduction", "REDUCTION", K::knob, 56.0f, 52.0f, 26.0f, 0.75f } } });
 
-    // Para Tone: three fully parametric bands (Q, FREQ, GAIN per band), low cut,
-    // low shelf, high shelf, high cut and a clean boost. Works mono or stereo:
-    // after a stereo pedal it processes both sides.
+    // Para Tone: laid out like the ParaEq MKII: three band columns (Q on top,
+    // then FREQ, then GAIN), the name, and BOOST. One footswitch. Works mono or
+    // stereo: after a stereo pedal it processes both sides.
     {
         static constexpr std::uint32_t ink = 0xff1f1a2e;
-        PedalDef p { "paraTone", "PARA TONE", "EQUALIZER", "Empress ParaEq MKII Deluxe",
-                     0xff8d73c7, ink, 2, false, 1, 92.0f, 13.0f, D::none, "", 0, 0, {} };
-        const float bandX[3] = { 30.0f, 78.0f, 126.0f };
+        PedalDef p { "paraTone", "PARA TONE", "EQUALIZER", "Empress ParaEq MKII",
+                     0xff8d73c7, ink, 1, false, 1, 79.0f, 11.0f, D::none, "", 0, 0, {} };
+        const float bandX[3] = { 20.0f, 56.0f, 92.0f };
         const char* const qIds[3] = { "lowQ", "midQ", "highQ" };
         const char* const fIds[3] = { "lowFreq", "midFreq", "highFreq" };
         const char* const gIds[3] = { "lowGain", "midGain", "highGain" };
@@ -185,17 +185,12 @@ static std::vector<PedalDef> build()
         const char* const gLabels[3] = { "LOW GAIN", "MID GAIN", "HIGH GAIN" };
         for (int b = 0; b < 3; ++b)
         {
-            p.controls.push_back ({ qIds[b], qLabels[b], K::knob, bandX[b], 13.0f, 11.0f, 0.5f });
-            p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 36.0f, 20.0f, 0.5f, 1, silver, dark });
-            p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 63.0f, 20.0f, 0.5f, 1, silver, dark });
+            p.controls.push_back ({ qIds[b], qLabels[b], K::knob, bandX[b], 12.0f, 9.0f, 0.5f });
+            p.controls.back().qIcons = true;
+            p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 32.0f, 17.0f, 0.5f, 1, silver, dark });
+            p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 54.0f, 17.0f, 0.5f, 1, silver, dark });
         }
-        // The Deluxe's row of four minis (low cut, low shelf, high shelf, high cut,
-        // left to right) folded into two rows so it reads in the same order.
-        p.controls.push_back ({ "lowCut",    "LOW CUT",    K::knob, 174.0f, 16.0f, 13.0f, 0.0f });
-        p.controls.push_back ({ "highCut",   "HIGH CUT",   K::knob, 214.0f, 42.0f, 13.0f, 1.0f });
-        p.controls.push_back ({ "lowShelf",  "LOW SHELF",  K::knob, 214.0f, 16.0f, 13.0f, 0.5f });
-        p.controls.push_back ({ "highShelf", "HIGH SHELF", K::knob, 174.0f, 42.0f, 13.0f, 0.5f });
-        p.controls.push_back ({ "boost",     "BOOST",    K::knob, 194.0f, 66.0f, 13.0f, 0.0f });
+        p.controls.push_back ({ "boost", "BOOST", K::knob, 24.0f, 100.0f, 9.0f, 0.0f });   // below the name, as on the MKII
         v.push_back (p);
     }
 

@@ -37,7 +37,7 @@ void run (Check&& check)
     {
         int twoSlot = 0, stereo = 0;
         for (const auto& p : catalog()) { twoSlot += p.slots == 2; stereo += p.stereo; }
-        check (twoSlot == 4 && stereo == 3, "4 two-slot pedals (Open Sky, Time Machine, Nutrient, Para Tone), 3 stereo");
+        check (twoSlot == 3 && stereo == 3, "3 two-slot pedals (Open Sky, Time Machine, Nutrient), 3 stereo");
     }
 
     BoardModel b;

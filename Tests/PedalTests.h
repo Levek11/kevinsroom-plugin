@@ -968,21 +968,6 @@ void run (Check&& check)
         check (std::abs (at1k - 15.0) < 0.3, "Para Tone: a band boosts +15 dB at its frequency");
         check (wideOct > 8.0 && narrowOct < 4.0, "Para Tone: Q sets the width (wide ~1.5 oct, narrow ~1/3 oct)");
 
-        auto cut = flat; set (cut, "paraTone", "lowCut", 0.5f);   // 80 Hz
-        const double atCorner = gainDb (p, cut, 0.1, 80.0), twoOctBelow = gainDb (p, cut, 0.1, 20.0);
-        auto hc = flat; set (hc, "paraTone", "highCut", 0.5f);    // 3 kHz
-        const double hcCorner = gainDb (p, hc, 0.1, 3000.0), hcAbove = gainDb (p, hc, 0.1, 12000.0);
-        std::cout << "    Low cut 80 Hz: " << juce::String (atCorner, 1) << " dB at 80, " << juce::String (twoOctBelow, 1)
-                  << " dB at 20 Hz; high cut 3 kHz: " << juce::String (hcCorner, 1) << " dB at 3k, " << juce::String (hcAbove, 1) << " dB at 12k\n";
-        check (std::abs (atCorner + 3.0) < 0.5 && std::abs (twoOctBelow + 24.0) < 2.0, "Para Tone: LOW CUT is 12 dB/oct, -3 dB at the set frequency");
-        check (std::abs (hcCorner + 3.0) < 0.5 && hcAbove < -20.0, "Para Tone: HIGH CUT is 12 dB/oct, -3 dB at the set frequency");
-
-        auto sh = flat; set (sh, "paraTone", "lowShelf", 1.0f); set (sh, "paraTone", "highShelf", 0.0f);
-        const double lo = gainDb (p, sh, 0.02, 30.0), hi = gainDb (p, sh, 0.1, 12000.0), m = gainDb (p, sh, 0.1, 600.0);
-        std::cout << "    Shelves (+15 low, -15 high): 30 Hz " << juce::String (lo, 1) << " dB, 600 Hz " << juce::String (m, 1)
-                  << " dB, 12 kHz " << juce::String (hi, 1) << " dB\n";
-        check (lo > 12.0 && hi < -12.0 && std::abs (m) < 4.0, "Para Tone: low and high shelves, +-15 dB, gentle");
-
         auto b = flat; set (b, "paraTone", "boost", 1.0f);
         check (std::abs (gainDb (p, b, 0.01, 1000.0) - 30.0) < 0.1, "Para Tone: BOOST up to +30 dB, clean");
 

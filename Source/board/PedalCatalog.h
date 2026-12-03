@@ -31,6 +31,7 @@ struct ControlDef
     const char* positionNames = "";      // toggles: "A|B|C", top to bottom
     const char* lockedBy = "";           // id of a toggle: while it's in its first position, this control is inactive
     float msMin = 0.0f, msMax = 0.0f;    // time knobs: shown in milliseconds (exponential sweep)
+    bool qIcons = false;                 // Q knob: little filter-shape icons (wide left, medium top, narrow right)
 };
 
 struct PedalDef
