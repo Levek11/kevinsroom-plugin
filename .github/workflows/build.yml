@@ -56,8 +56,8 @@ jobs:
 
       - name: Sign (ad-hoc) and validate the Audio Unit
         run: |
-          AU=$(find build -type d -name "StompBox.component" -path "*Release*" | head -1)
-          VST3=$(find build -type d -name "StompBox.vst3" -path "*Release*" | head -1)
+          AU=$(find build -type d -name "KevinsRoom.component" -path "*Release*" | head -1)
+          VST3=$(find build -type d -name "KevinsRoom.vst3" -path "*Release*" | head -1)
           codesign --force --deep --sign - "$AU"
           codesign --force --deep --sign - "$VST3"
 
@@ -71,16 +71,16 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist
-          AU=$(find build -type d -name "StompBox.component" -path "*Release*" | head -1)
-          VST3=$(find build -type d -name "StompBox.vst3" -path "*Release*" | head -1)
-          ditto -c -k --keepParent "$AU" dist/StompBox-AU.zip
-          ditto -c -k --keepParent "$VST3" dist/StompBox-VST3.zip
+          AU=$(find build -type d -name "KevinsRoom.component" -path "*Release*" | head -1)
+          VST3=$(find build -type d -name "KevinsRoom.vst3" -path "*Release*" | head -1)
+          ditto -c -k --keepParent "$AU" dist/KevinsRoom-AU.zip
+          ditto -c -k --keepParent "$VST3" dist/KevinsRoom-VST3.zip
           cp INSTALL.txt dist/
 
       - name: Upload plugin
         uses: actions/upload-artifact@v4
         with:
-          name: StompBox-macOS
+          name: KevinsRoom-macOS
           path: dist/
 
       - name: Upload test renders

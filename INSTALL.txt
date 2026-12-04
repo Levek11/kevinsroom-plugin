@@ -1,7 +1,12 @@
-Installing StompBox in Logic Pro
-================================
+Installing Kevin's Room in Logic Pro
+====================================
 
-1. Unzip StompBox-AU.zip. You get StompBox.component.
+Updating from StompBox? Delete the old StompBox.component first (it may be in
+~/Library/Audio/Plug-Ins/Components/ or /Library/Audio/Plug-Ins/Components/).
+Kevin's Room is the same plugin under a new name, so your projects keep their
+settings, but two copies installed at once would confuse Logic.
+
+1. Unzip KevinsRoom-AU.zip. You get KevinsRoom.component.
 
 2. Move it into your Components folder:
      ~/Library/Audio/Plug-Ins/Components/
@@ -9,12 +14,12 @@ Installing StompBox in Logic Pro
 
 3. The build is not notarized by Apple, so clear the download flag once.
    Open Terminal and run:
-     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/StompBox.component
+     xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/KevinsRoom.component
 
-4. Open Logic Pro. If StompBox doesn't show up, open
-   Logic Pro > Settings > Plug-in Manager and click "Reset & Rescan Selection".
+4. Open Logic Pro. If Kevin's Room doesn't show up (or still shows as StompBox),
+   open Logic Pro > Settings > Plug-in Manager and click "Reset & Rescan Selection".
 
-5. On a guitar track: Audio FX slot > Audio Units > Levek11 > StompBox.
+5. On a guitar track: Audio FX slot > Audio Units > Nitro > Kevin's Room.
    Choose Mono->Stereo on a mono DI track, so each Royal 30 gets its own side.
 
 Loading your cab IR: open the Amp / Cab tab and click "Load IR...".

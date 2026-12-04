@@ -1,12 +1,12 @@
-# StompBox
+# Kevin's Room (formerly StompBox)
 
 A Logic Pro (AU) guitar plugin: a virtual pedalboard into two identical Royal 30
 amps (an AC30 Top Boost style circuit model), one per stereo side, each into a
 cab IR. Built for worship guitar, built in the cloud.
 
-Inside the plugin window it's branded **Kevin's Room**. Logic and macOS still
-see it as StompBox (same component file, same AU codes), so existing projects
-and settings carry over unchanged.
+In Logic it's **Kevin's Room** by **Nitro** (file: KevinsRoom.component).
+It was called StompBox up to 0.11.1; the AU codes (Levk / Stbx) are unchanged,
+so projects made with StompBox open with Kevin's Room and keep their settings.
 
 ## Build status
 
@@ -168,7 +168,7 @@ machine; the screen and the close-up labels follow it.
 ## Getting the plugin
 
 Every push builds on GitHub Actions (macOS, universal Apple silicon + Intel).
-Open the latest run under **Actions**, download **StompBox-macOS**, and follow
+Open the latest run under **Actions**, download **KevinsRoom-macOS**, and follow
 `INSTALL.txt` inside it.
 
 The build also runs the DSP tests (tone stack, gain staging, zero latency,

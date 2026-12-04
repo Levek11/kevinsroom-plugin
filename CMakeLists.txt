@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(StompBox VERSION 0.11.1 LANGUAGES C CXX)
+project(StompBox VERSION 0.12.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,8 +38,9 @@ else()
 endif()
 
 juce_add_plugin(StompBox
-    PRODUCT_NAME "StompBox"
-    COMPANY_NAME "Levek11"
+    PRODUCT_NAME "KevinsRoom"          # file name: KevinsRoom.component (no apostrophe in paths)
+    PLUGIN_NAME "Kevin's Room"         # what Logic shows
+    COMPANY_NAME "Nitro"
     BUNDLE_ID "com.levek11.stompbox"
     PLUGIN_MANUFACTURER_CODE Levk
     PLUGIN_CODE Stbx
