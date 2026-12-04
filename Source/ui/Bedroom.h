@@ -613,13 +613,114 @@ inline void shelfPlank (juce::Graphics& g, juce::Rectangle<float> plank, int row
 }
 
 /** The wordmark on a strip of masking tape. */
-inline void tapeWordmark (juce::Graphics& g, juce::Rectangle<float> area)
+/** A strip of real masking tape: torn, fibrous ends, slightly wavy long edges, crepe-paper
+    texture, a little translucency at the edges, a lifted corner and a soft shadow. */
+inline void maskingTapeStrip (juce::Graphics& g, juce::Rectangle<float> strip, float angle, int seed)
 {
-    const auto strip = juce::Rectangle<float> (206.0f, 36.0f).withCentre ({ area.getX() + 113.0f, area.getCentreY() });
-    tape (g, strip.getCentre(), strip.getWidth(), strip.getHeight(), -0.025f, juce::Colour (0xffe3d5b0), 99);
+    juce::Random rnd (seed);
+    const float w = strip.getWidth(), h = strip.getHeight();
+    const float x0 = -w * 0.5f, x1 = w * 0.5f, y0 = -h * 0.5f, y1 = h * 0.5f;
+
+    // Outline: wavy long edges, torn ends made of small irregular teeth.
+    juce::Path p;
+    auto tornEnd = [&] (float x, bool right)
+    {
+        const int n = 11;
+        for (int i = 0; i <= n; ++i)
+        {
+            const float t = (float) i / (float) n;
+            const float y = right ? y0 + h * t : y1 - h * t;
+            const float bite = (rnd.nextFloat() * 0.6f + (i % 2 == 0 ? 0.0f : 0.5f)) * h * 0.12f;
+            p.lineTo (x + (right ? -bite : bite), y);
+        }
+    };
+    p.startNewSubPath (x0 + h * 0.06f, y0);
+    for (float x = x0 + 6.0f; x < x1 - 6.0f; x += 9.0f) p.lineTo (x, y0 + (rnd.nextFloat() - 0.5f) * 0.9f);
+    tornEnd (x1, true);
+    for (float x = x1 - 6.0f; x > x0 + 6.0f; x -= 9.0f) p.lineTo (x, y1 + (rnd.nextFloat() - 0.5f) * 0.9f);
+    tornEnd (x0, false);
+    p.closeSubPath();
+    const auto xf = juce::AffineTransform::rotation (angle).translated (strip.getCentre());
+
+    // Shadow: tape sits flat, so it's tight, with a little more under the lifted corner.
+    g.setColour (juce::Colours::black.withAlpha (0.35f));
+    g.fillPath (p, xf.translated (0.8f, 1.6f));
+
+    juce::Graphics::ScopedSaveState ss (g);
+    g.reduceClipRegion (p, xf);
+    g.addTransform (xf);
+
+    // Paper: warm cream, a touch darker towards the edges where it's thinner.
+    const juce::Colour paper (0xffe6d8b2);
+    g.setGradientFill (juce::ColourGradient (paper.brighter (0.06f), 0.0f, y0, paper.darker (0.08f), 0.0f, y1, false));
+    g.fillRect (x0 - 4.0f, y0 - 4.0f, w + 8.0f, h + 8.0f);
+
+    // Crepe texture: the fine crinkle lines running across the tape, plus fibre speckle.
+    for (float x = x0; x < x1; x += 1.6f + rnd.nextFloat() * 1.8f)
+    {
+        juce::Path line;
+        line.startNewSubPath (x, y0);
+        float xx = x;
+        for (float y = y0; y <= y1; y += 3.0f) { xx += (rnd.nextFloat() - 0.5f) * 0.9f; line.lineTo (xx, y); }
+        g.setColour ((rnd.nextBool() ? juce::Colours::white : juce::Colour (0xff6b5a3a)).withAlpha (0.05f + rnd.nextFloat() * 0.07f));
+        g.strokePath (line, juce::PathStrokeType (0.6f + rnd.nextFloat() * 0.7f));
+    }
+    for (int i = 0; i < (int) (w * h * 0.06f); ++i)
+    {
+        g.setColour (juce::Colour (0xff5a4a30).withAlpha (0.05f + rnd.nextFloat() * 0.08f));
+        g.fillEllipse (x0 + rnd.nextFloat() * w, y0 + rnd.nextFloat() * h, 0.6f + rnd.nextFloat() * 0.9f, 0.6f + rnd.nextFloat() * 0.9f);
+    }
+
+    // Long edges: slightly translucent so the dark header shows through a hair.
+    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.14f), 0.0f, y0, juce::Colours::transparentBlack, 0.0f, y0 + 3.0f, false));
+    g.fillRect (x0 - 4.0f, y0 - 1.0f, w + 8.0f, 4.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colours::transparentBlack, 0.0f, y1 - 3.0f, juce::Colours::black.withAlpha (0.16f), 0.0f, y1, false));
+    g.fillRect (x0 - 4.0f, y1 - 3.0f, w + 8.0f, 4.0f);
+
+    // Torn ends: frayed fibres, lighter where the paper split.
+    for (float sx : { x0, x1 })
+    {
+        const float dir = sx < 0.0f ? 1.0f : -1.0f;
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.28f), sx, 0.0f, juce::Colours::transparentWhite, sx + dir * h * 0.3f, 0.0f, false));
+        g.fillRect (juce::Rectangle<float> (sx, y0 - 2.0f, dir * h * 0.3f, h + 4.0f).withWidth (h * 0.3f).withX (dir > 0 ? sx : sx - h * 0.3f));
+        for (int k = 0; k < 7; ++k)
+        {
+            const float y = y0 + rnd.nextFloat() * h;
+            g.setColour (juce::Colour (0xfff4ead0).withAlpha (0.6f));
+            g.drawLine (sx + dir * 1.0f, y, sx - dir * (1.0f + rnd.nextFloat() * 2.2f), y + (rnd.nextFloat() - 0.5f) * 1.5f, 0.5f);
+        }
+    }
+
+    // A wrinkle where it was pressed down unevenly, and a lifted corner catching the light.
+    {
+        juce::Path wr;
+        const float wx = x0 + w * (0.62f + rnd.nextFloat() * 0.1f);
+        wr.startNewSubPath (wx, y0);
+        wr.quadraticTo (wx + 4.0f, 0.0f, wx - 2.0f, y1);
+        g.setColour (juce::Colours::black.withAlpha (0.08f));
+        g.strokePath (wr, juce::PathStrokeType (2.2f));
+        g.setColour (juce::Colours::white.withAlpha (0.18f));
+        g.strokePath (wr, juce::PathStrokeType (0.8f), juce::AffineTransform::translation (-1.2f, 0.0f));
+    }
+    {
+        juce::Path corner;
+        corner.startNewSubPath (x1 - h * 0.42f, y1);
+        corner.lineTo (x1, y1 - h * 0.34f);
+        corner.lineTo (x1, y1);
+        corner.closeSubPath();
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.22f), x1 - h * 0.2f, y1 - h * 0.15f,
+                                                 juce::Colours::black.withAlpha (0.12f), x1, y1, false));
+        g.fillPath (corner);
+    }
+}
+
+inline void tapeWordmark (juce::Graphics& g, juce::Rectangle<float> area, float scale = 1.0f)
+{
+    const auto strip = juce::Rectangle<float> (206.0f * scale, 36.0f * scale).withCentre ({ area.getX() + 113.0f * scale, area.getCentreY() });
+    maskingTapeStrip (g, strip, -0.025f, 99);
     juce::Graphics::ScopedSaveState s (g);
     g.addTransform (juce::AffineTransform::rotation (-0.025f, strip.getCentreX(), strip.getCentreY()));
-    const auto font = Fonts::wordmark (27.0f);
+    const auto font = Fonts::wordmark (27.0f * scale);
     const float wK = juce::GlyphArrangement::getStringWidth (font, "KEVIN'S ");
     const float wR = juce::GlyphArrangement::getStringWidth (font, "ROOM");
     auto t = strip.withSizeKeepingCentre (wK + wR, strip.getHeight()).translated (0.0f, 1.0f);

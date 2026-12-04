@@ -162,8 +162,10 @@ machine; the screen and the close-up labels follow it.
   saved inside the plugin state, so a Logic project keeps working if the
   files move. Without an IR, a basic speaker filter is used.
 - **Zero latency.** No lookahead anywhere; reports 0 samples to Logic.
-- **Live / Studio.** Live runs the amps at 2x oversampling, Studio at 4x.
-  Offline bounces always use Studio. Remembered globally, not per project.
+- **Quality is automatic.** While you play through a track, Logic sends small
+  blocks (your I/O buffer) and the amps run at 2x oversampling, light enough for
+  low buffers. On playback Logic sends its larger process buffer and they run at
+  4x. Bounces always use 4x. A change dips the output for 20 ms so it never clicks.
 
 ## Getting the plugin
 

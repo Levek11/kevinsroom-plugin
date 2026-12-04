@@ -12,7 +12,7 @@ static juce::Typeface::Ptr hand()
     return t;
 }
 
-static juce::Typeface::Ptr mono()
+static juce::Typeface::Ptr monoFace()
 {
     static auto t = juce::Typeface::createSystemTypefaceFor (StompBoxAssets::JetBrainsMonoSemiBold_ttf, StompBoxAssets::JetBrainsMonoSemiBold_ttfSize);
     return t;
@@ -22,17 +22,19 @@ static juce::Typeface::Ptr mono()
 juce::Font Fonts::wordmark (float height)  { return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.3f)); }
 juce::Font Fonts::lettering (float height) { return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.35f)); }
 
+juce::Font Fonts::mono (float height) { return juce::Font (juce::FontOptions (monoFace()).withHeight (height * 0.98f)); }
+
 // Text 14 px and up is a heading (handwriting); below that it's body text (mono).
 juce::Font Fonts::ui (float height, bool)
 {
     if (height >= 14.0f) return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.4f));
-    return juce::Font (juce::FontOptions (mono()).withHeight (height * 0.98f));
+    return juce::Font (juce::FontOptions (monoFace()).withHeight (height * 0.98f));
 }
 
 juce::Font Fonts::label (float height)
 {
     if (height >= 14.0f) return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.45f));
-    return juce::Font (juce::FontOptions (mono()).withHeight (height * 0.96f));
+    return juce::Font (juce::FontOptions (monoFace()).withHeight (height * 0.96f));
 }
 
 void drawTracked (juce::Graphics& g, const juce::String& text, juce::Font font, float tracking,

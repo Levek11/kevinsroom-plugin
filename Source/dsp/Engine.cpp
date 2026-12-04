@@ -84,6 +84,17 @@ void Engine::prepare (double sampleRate, int maximumBlockSize)
     outputGain.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (outputDb.load()));
 
     activeQuality = -1;   // forces amp prepare on first block
+    autoQuality = -1; recentMaxBlock = 0; samplesSinceDecision = 0.0;
+    switchFade = 1.0f; fadeState = 0;
+}
+
+void Engine::applyQuality (int q) noexcept
+{
+    // Real-time safe: Royal30::prepare only recomputes coefficients.
+    activeQuality = q;
+    auto& os = (q == (int) Quality::live) ? osLive : osStudio;
+    os.reset();
+    amp.prepare (baseRate * (double) os.getOversamplingFactor());
 }
 
 void Engine::reset()
@@ -105,16 +116,44 @@ void Engine::process (juce::AudioBuffer<float>& buffer, int numInputChannels, bo
     if (numSamples == 0)
         return;
 
-    const int q = offline ? (int) Quality::studio : quality.load();
-    auto& os = (q == (int) Quality::live) ? osLive : osStudio;
-
-    if (q != activeQuality)
+    // --- Quality: Live (2x) for playing through, Studio (4x) for playback and bounces ----------
+    int target = (int) Quality::studio;
+    if (! offline)
     {
-        // Real-time safe: Royal30::prepare only recomputes coefficients.
-        activeQuality = q;
-        os.reset();
-        amp.prepare (baseRate * (double) os.getOversamplingFactor());
+        const int forced = quality.load();
+        if (forced >= 0)
+            target = forced;
+        else
+        {
+            recentMaxBlock = juce::jmax (recentMaxBlock, numSamples);
+            samplesSinceDecision += numSamples;
+            if (autoQuality < 0 || samplesSinceDecision >= baseRate * 0.5)
+            {
+                autoQuality = recentMaxBlock <= liveBlockLimit ? (int) Quality::live : (int) Quality::studio;
+                recentMaxBlock = 0;
+                samplesSinceDecision = 0.0;
+            }
+            target = autoQuality;
+        }
     }
+
+    if (activeQuality < 0 || offline)
+    {
+        if (target != activeQuality) applyQuality (target);   // first block / bounce: switch at once
+        fadeState = 0; switchFade = 1.0f;
+    }
+    else if (fadeState == -1 && switchFade <= 0.0f)
+    {
+        if (target != activeQuality) applyQuality (target);   // faded out: switch, then come back up
+        fadeState = 1;
+    }
+    else if (target != activeQuality)
+        fadeState = -1;
+    else if (fadeState == -1)
+        fadeState = 1;                                         // changed its mind mid-fade
+
+    const int q = activeQuality;
+    auto& os = (q == (int) Quality::live) ? osLive : osStudio;
 
     // The input jack is mono, like a real guitar cable. A stereo track whose
     // guitar sits on one side (e.g. Input 1-2 with the guitar in input 2) is
@@ -205,6 +244,19 @@ void Engine::process (juce::AudioBuffer<float>& buffer, int numInputChannels, bo
     {
         for (int c = 0; c < procChannels; ++c)
             buffer.applyGain (c, 0, numSamples, outputGain.getTargetValue());
+    }
+
+    // Quality-change dip
+    if (fadeState != 0 || switchFade < 1.0f)
+    {
+        const float step = 1.0f / (float) (baseRate * 0.01);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            switchFade = juce::jlimit (0.0f, 1.0f, switchFade + step * (float) (fadeState == 0 ? 1 : fadeState));
+            for (int c = 0; c < procChannels; ++c)
+                buffer.getWritePointer (c)[i] *= switchFade;
+        }
+        if (fadeState == 1 && switchFade >= 1.0f) fadeState = 0;
     }
 
     if (monoPath && buffer.getNumChannels() > 1)

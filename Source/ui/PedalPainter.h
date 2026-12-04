@@ -9,12 +9,53 @@ namespace stompbox::ui
 /** Draws any pedal from its catalog entry, at any size: on the board, on the
     shelf and in the close-up. One knob design and one footswitch design are
     shared by every pedal; only their colours change. */
+/** The little stomp animation: the plunger goes down fast while the mouse is held on a
+    footswitch, and springs back up on release. Driven by the component's vblank. */
+struct FootswitchPress
+{
+    int pedal = -1, footswitch = -1;
+    bool held = false;
+    float amount = 0.0f;   // eased 0..1
+
+    void press (int p, int f)   { pedal = p; footswitch = f; held = true; t = 0.0f; }
+    void release()              { if (pedal >= 0 && held) { held = false; t = 0.0f; } }
+    bool active() const         { return pedal >= 0; }
+
+    /** Advances the animation; returns true while something is moving (needs a repaint). */
+    bool tick (double now)
+    {
+        if (pedal < 0) { last = now; return false; }
+        const float dt = last > 0.0 ? (float) juce::jlimit (0.0, 0.05, now - last) : 1.0f / 60.0f;
+        last = now;
+        t += dt;
+        if (held)
+        {
+            const float x = juce::jmin (1.0f, t / 0.045f);          // 45 ms down
+            amount = juce::jmax (amount, x * x * (3.0f - 2.0f * x));
+            return amount < 1.0f;
+        }
+        const float x = juce::jmin (1.0f, t / 0.14f);               // 140 ms back up, with a touch of overshoot
+        const float back = 1.0f - (1.0f - x) * (1.0f - x);
+        amount = juce::jmax (0.0f, (1.0f - back) - 0.08f * std::sin (x * juce::MathConstants<float>::pi) * x);
+        if (x >= 1.0f) { amount = 0.0f; pedal = footswitch = -1; }
+        return true;
+    }
+
+    float amountFor (int p, int f) const { return p == pedal && f == footswitch ? juce::jmax (0.0f, amount) : 0.0f; }
+
+private:
+    float t = 0.0f;
+    double last = 0.0;
+};
+
 struct PedalPainter
 {
     struct Look
     {
         bool hover = false;            // subtle light overlay + outline ("click to open")
         int footswitchHover = -1;      // which footswitch shows its hover ring
+        int footswitchPressed = -1;    // which footswitch is (partly) pushed down
+        float pressAmount = 0.0f;      // 0 = up, 1 = fully down
         bool showCategory = true;      // under the footswitch (board, close-up)
         bool showLabels = false;       // control labels (close-up)
         int activeControl = -1;        // close-up: control being adjusted (its label shows the value)

@@ -105,6 +105,9 @@ private:
 
     std::unique_ptr<PedalCloseUp> closeUp;
 
+    FootswitchPress stomp;   // the stomp animation
+    juce::VBlankAttachment vblank { this, [this] (double t) { if (stomp.tick (t)) repaint(); } };
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PedalboardTab)
 };
 

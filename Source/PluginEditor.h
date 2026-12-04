@@ -27,7 +27,7 @@ struct SegmentButton : juce::Button
 class MainView : public juce::Component
 {
 public:
-    static constexpr int designWidth = 1440, designHeight = 900, headerHeight = 64;
+    static constexpr int designWidth = 1440, designHeight = 932, headerHeight = 96;   // header 50% taller; the window grows with it so the rooms keep their size
 
     explicit MainView (StompBoxProcessor&);
     void paint (juce::Graphics&) override;
@@ -37,13 +37,11 @@ public:
     void showTab (int index);   // public so tests and screenshots can switch tabs
 private:
     int currentTab = 0;
-    void updateQualityButtons();
     void updateBoardSizeButtons();
     void setBoardSize (int size);
 
     StompBoxProcessor& processor;
     TabButton pedalboardTab { "Pedalboard" }, ampTab { "Amp / Cab" }, smootherTab { "Smoother" };
-    SegmentButton liveButton { "Live" }, studioButton { "Studio" };
     SegmentButton sizeButtons[3] { SegmentButton { "Small" }, SegmentButton { "Medium" }, SegmentButton { "Large" } };
     PedalboardTab pedalboard;
     AmpCabTab ampCab;

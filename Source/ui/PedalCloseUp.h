@@ -43,6 +43,8 @@ private:
     float dragStartValue = 0.0f;
     float dragStartY = 0.0f;
     bool pressedOutside = false;
+    FootswitchPress stomp;
+    juce::VBlankAttachment vblank { this, [this] (double t) { if (stomp.tick (t)) repaint(); } };
 };
 
 } // namespace stompbox::ui

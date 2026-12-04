@@ -18,11 +18,14 @@ public:
     void resized() override;
     void paint (juce::Graphics&) override;
 
-private:
+    /** The knob drawing (public so previews can draw one without a parameter). */
     struct Look : juce::LookAndFeel_V4
     {
         void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos, float start, float end, juce::Slider&) override;
-    } look;
+    };
+
+private:
+    Look look;
     juce::Slider slider;
     juce::String label;
     juce::RangedAudioParameter* param = nullptr;

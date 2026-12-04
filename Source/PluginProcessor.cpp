@@ -25,8 +25,7 @@ StompBoxProcessor::StompBoxProcessor()
 
     engine.setBoard (board);
 
-    const int q = globalSettings().getIntValue ("quality", (int) Quality::studio);
-    engine.setQuality (q == (int) Quality::live ? Quality::live : Quality::studio);
+    engine.setAutomaticQuality();   // Live / Studio follows Logic's buffer (see Engine::process)
 }
 
 //==============================================================================
@@ -167,12 +166,6 @@ void StompBoxProcessor::setEditorScale (float scale)
 }
 
 //==============================================================================
-void StompBoxProcessor::setQuality (Quality q)
-{
-    engine.setQuality (q);
-    globalSettings().setValue ("quality", (int) q);
-}
-
 juce::PropertiesFile& StompBoxProcessor::globalSettings()
 {
     if (settings == nullptr)

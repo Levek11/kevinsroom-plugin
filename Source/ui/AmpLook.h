@@ -283,7 +283,7 @@ inline void chickenheadFace (juce::Graphics& g, juce::Point<float> c, float r, f
     g.fillEllipse (skirt);
     for (int k = 0; k < 28; ++k)
     {
-        const float a = juce::MathConstants<float>::twoPi * (float) k / 28.0f;
+        const float a = juce::MathConstants<float>::twoPi * (float) k / 28.0f + angle;   // flutes turn with the knob
         g.setColour (juce::Colours::black.withAlpha (0.12f));
         g.drawLine (c.x + std::cos (a) * r * 0.72f, c.y + std::sin (a) * r * 0.72f, c.x + std::cos (a) * r * 0.9f, c.y + std::sin (a) * r * 0.9f, 0.7f);
     }
@@ -332,9 +332,12 @@ inline void chickenhead (juce::Graphics& g, juce::Point<float> c, float r, float
     {
         juce::Graphics::ScopedSaveState ss (g);
         g.reduceClipRegion (side);
-        for (int k = 1; k < 18; ++k)   // flutes running down the skirt
+        const float step = juce::MathConstants<float>::pi / 18.0f;
+        const float phase = std::fmod (angle + 10.0f * juce::MathConstants<float>::twoPi, step);
+        for (int k = 0; k <= 19; ++k)   // flutes running down the skirt, sliding round as it turns
         {
-            const float th = -juce::MathConstants<float>::halfPi + juce::MathConstants<float>::pi * (float) k / 18.0f;
+            const float th = -juce::MathConstants<float>::halfPi + step * (float) k - phase;
+            if (th <= -juce::MathConstants<float>::halfPi || th >= juce::MathConstants<float>::halfPi) continue;
             const float xk = c.x + std::sin (th) * r * 0.9f;
             g.setColour (juce::Colours::black.withAlpha (0.2f));
             g.drawLine (xk, c.y - lift, xk, c.y + std::cos (th) * r * 0.9f, 0.8f);

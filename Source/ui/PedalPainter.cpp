@@ -243,11 +243,11 @@ static void drawKnobFace (juce::Graphics& g, const ControlDef& c, float value)
     if (metal)
     {
         // Machined aluminium knob (Empress-style): knurled chrome skirt, spun top, black line.
-        surface::spunMetal (g, r);
+        surface::spunMetal (g, r, ang);
         const int ridges = juce::jlimit (24, 60, (int) (c.size * 2.0f));
         for (int k = 0; k < ridges; ++k)
         {
-            const float a = juce::MathConstants<float>::twoPi * (float) k / (float) ridges;
+            const float a = juce::MathConstants<float>::twoPi * (float) k / (float) ridges + ang;   // ridges turn with the knob
             g.setColour (k % 2 == 0 ? juce::Colours::black.withAlpha (0.28f) : juce::Colours::white.withAlpha (0.35f));
             g.drawLine (c.x + std::sin (a) * rad * 0.83f, c.y - std::cos (a) * rad * 0.83f,
                         c.x + std::sin (a) * rad * 0.995f, c.y - std::cos (a) * rad * 0.995f, juce::jmax (0.18f, c.size * 0.028f));
@@ -257,7 +257,7 @@ static void drawKnobFace (juce::Graphics& g, const ControlDef& c, float value)
         const auto top = r.reduced (c.size * 0.16f);
         g.setColour (juce::Colours::black.withAlpha (0.3f));
         g.drawEllipse (top.expanded (c.size * 0.01f), juce::jmax (0.25f, c.size * 0.025f));
-        surface::spunMetal (g, top);
+        surface::spunMetal (g, top, ang);
         g.setColour (juce::Colours::white.withAlpha (0.6f));
         g.drawEllipse (top.reduced (0.15f).translated (0.0f, c.size * 0.01f), juce::jmax (0.2f, c.size * 0.015f));
         g.setColour (juce::Colour (0xff111214));
@@ -278,8 +278,8 @@ static void drawKnobFace (juce::Graphics& g, const ControlDef& c, float value)
     const int ridges = juce::jlimit (20, 48, (int) (c.size * 1.6f));
     for (int k = 0; k < ridges; ++k)
     {
-        const float a = juce::MathConstants<float>::twoPi * (float) k / (float) ridges;
-        const float lit = 0.5f + 0.5f * -std::cos (a);   // brighter on top
+        const float a = juce::MathConstants<float>::twoPi * (float) k / (float) ridges + ang;   // turns with the knob
+        const float lit = 0.5f + 0.5f * -std::cos (a);   // brighter on top (the light stays put)
         g.setColour (k % 2 == 0 ? juce::Colours::white.withAlpha (0.05f + 0.12f * lit) : juce::Colours::black.withAlpha (0.22f));
         g.drawLine (c.x + std::sin (a) * rad * 0.84f, c.y - std::cos (a) * rad * 0.84f,
                     c.x + std::sin (a) * rad * 0.99f, c.y - std::cos (a) * rad * 0.99f, juce::jmax (0.18f, c.size * 0.025f));
@@ -291,7 +291,7 @@ static void drawKnobFace (juce::Graphics& g, const ControlDef& c, float value)
         const auto top = r.reduced (c.size * 0.19f);
         g.setColour (juce::Colours::black.withAlpha (0.55f));
         g.fillEllipse (top.expanded (c.size * 0.03f).translated (0.0f, c.size * 0.02f));
-        surface::spunMetal (g, top);
+        surface::spunMetal (g, top, ang);
         g.setColour (juce::Colours::white.withAlpha (0.55f));
         g.drawEllipse (top.reduced (0.15f), juce::jmax (0.2f, c.size * 0.02f));
         g.setColour (col (c.pointer));
@@ -356,9 +356,12 @@ static void drawKnob (juce::Graphics& g, const ControlDef& c, float value)
         juce::Graphics::ScopedSaveState s (g);
         g.reduceClipRegion (side);
         const int ridges = juce::jlimit (12, 30, (int) (c.size * 0.9f));
-        for (int k = 1; k < ridges; ++k)
+        const float step = juce::MathConstants<float>::pi / (float) ridges;
+        const float phase = std::fmod (knobAngle (value) + 10.0f * juce::MathConstants<float>::twoPi, step);   // the side ridges slide round as it turns
+        for (int k = 0; k <= ridges + 1; ++k)
         {
-            const float th = -juce::MathConstants<float>::halfPi + juce::MathConstants<float>::pi * (float) k / (float) ridges;
+            const float th = -juce::MathConstants<float>::halfPi + step * (float) k - phase;
+            if (th <= -juce::MathConstants<float>::halfPi || th >= juce::MathConstants<float>::halfPi) continue;
             const float x = c.x + std::sin (th) * rad;
             g.setColour (juce::Colours::black.withAlpha (metal ? 0.4f : 0.35f));
             g.drawLine (x, c.y - lift, x, c.y + std::cos (th) * rad, juce::jmax (0.2f, c.size * 0.02f));
@@ -488,7 +491,7 @@ static void drawSlider (juce::Graphics& g, const ControlDef& c, float value)
     g.fillRect (capR.getX() + 1.0f, capR.getBottom() - 0.8f, capR.getWidth() - 2.0f, 0.8f);
 }
 
-static void drawFootswitch (juce::Graphics& g, juce::Point<float> c, float r, bool hover)
+static void drawFootswitch (juce::Graphics& g, juce::Point<float> c, float r, bool hover, float press = 0.0f)
 {
     // A real soft-touch stomp switch, seen from slightly above and in front:
     // washer, chamfered hex nut, threaded collar, then a nickel plunger cap standing proud.
@@ -562,7 +565,7 @@ static void drawFootswitch (juce::Graphics& g, juce::Point<float> c, float r, bo
     }
 
     // plunger: a short nickel cylinder, top face lifted up by its height
-    const float pr = r * 0.62f, ph = r * 0.24f;   // near top-down: only a sliver of the cylinder side shows
+    const float pr = r * 0.62f, ph = r * 0.24f * (1.0f - 0.85f * press);   // pressed: the plunger sinks into the collar   // near top-down: only a sliver of the cylinder side shows
     const auto base = juce::Rectangle<float> (pr * 2, pr * 2).withCentre (c);
     const auto cap  = base.translated (0.0f, -ph);
     g.setColour (juce::Colours::black.withAlpha (0.4f));
@@ -594,6 +597,11 @@ static void drawFootswitch (juce::Graphics& g, juce::Point<float> c, float r, bo
     }
     g.setColour (juce::Colours::black.withAlpha (0.35f));
     g.drawEllipse (cap, 0.35f);
+    if (press > 0.0f)   // pushed down into the collar, the top catches a little less light
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.14f * press));
+        g.fillEllipse (cap);
+    }
 
     if (hover)
     {
@@ -882,7 +890,7 @@ void PedalPainter::draw (juce::Graphics& g, const PedalDef& def, const BoardMode
     {
         const auto fs = footswitchCentre (def, f);
         drawLed (g, { fs.x, ledY }, f == 0 ? st.on : st.onB);
-        drawFootswitch (g, fs, footswitchRadius, look.footswitchHover == f);
+        drawFootswitch (g, fs, footswitchRadius, look.footswitchHover == f, look.footswitchPressed == f ? look.pressAmount : 0.0f);
     }
     if (look.showCategory)
     {

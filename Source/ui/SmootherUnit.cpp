@@ -68,6 +68,8 @@ void RackKnob::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
         g.drawLine ({ p1, p2 }, i % 5 == 0 ? 1.4f : 0.8f);
     }
 
+    const float turn = start + pos * (end - start);   // the whole knob turns by this
+
     // the knob has height: shadows and a knurled side at the base, then the top lifted up
     {
         const auto base = juce::Rectangle<float> (rad * 1.55f, rad * 1.55f).withCentre (c);
@@ -86,9 +88,12 @@ void RackKnob::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
         juce::Graphics::ScopedSaveState ss (g);
         g.reduceClipRegion (side);
         const float bRad = base.getWidth() * 0.5f;
-        for (int k = 1; k < 24; ++k)
+        const float step = juce::MathConstants<float>::pi / 24.0f;
+        const float phase = std::fmod (turn + 10.0f * juce::MathConstants<float>::twoPi, step);
+        for (int k = 0; k <= 25; ++k)
         {
-            const float th = -juce::MathConstants<float>::halfPi + juce::MathConstants<float>::pi * (float) k / 24.0f;
+            const float th = -juce::MathConstants<float>::halfPi + step * (float) k - phase;
+            if (th <= -juce::MathConstants<float>::halfPi || th >= juce::MathConstants<float>::halfPi) continue;
             const float xk = c.x + std::sin (th) * bRad;
             g.setColour (juce::Colours::black.withAlpha (0.45f));
             g.drawLine (xk, c.y - lift, xk, c.y + std::cos (th) * bRad, 0.9f);
@@ -101,7 +106,7 @@ void RackKnob::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
     g.fillEllipse (body);
     for (int k = 0; k < 36; ++k)
     {
-        const float ang = juce::MathConstants<float>::twoPi * (float) k / 36.0f;
+        const float ang = juce::MathConstants<float>::twoPi * (float) k / 36.0f + turn;
         const float lit = 0.5f - 0.5f * std::cos (ang);
         g.setColour (k % 2 == 0 ? juce::Colours::white.withAlpha (0.05f + 0.12f * lit) : juce::Colours::black.withAlpha (0.3f));
         g.drawLine ({ c.getPointOnCircumference (br * 0.84f, ang), c.getPointOnCircumference (br * 0.99f, ang) }, 1.0f);
@@ -109,7 +114,7 @@ void RackKnob::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
     const auto top = body.reduced (br * 0.36f);
     g.setColour (juce::Colours::black.withAlpha (0.6f));
     g.fillEllipse (top.expanded (1.0f).translated (0.0f, 0.8f));
-    surface::spunMetal (g, top);
+    surface::spunMetal (g, top, turn);
     g.setColour (juce::Colours::white.withAlpha (0.5f));
     g.drawEllipse (top.reduced (0.3f), 0.6f);
 

@@ -38,8 +38,15 @@ public:
     void setSmootherSettings (const dsp::SmootherSettings& s) noexcept { smoother.setSettings (s); }
     /** For the Smoother display (atomics, any thread). */
     const dsp::Smoother& getSmoother() const noexcept { return smoother; }
+    /** Quality is automatic: Logic sends small blocks (the I/O buffer) to a track you're
+        playing through and large ones (the process buffer) to playback tracks, so blocks of
+        up to liveBlockLimit samples run Live (2x) and bigger ones Studio (4x). Bounces are
+        always Studio. setQuality forces one (tests); setAutomaticQuality goes back to auto. */
     void setQuality (Quality q) noexcept { quality.store ((int) q); }
-    Quality getQuality() const noexcept { return (Quality) quality.load(); }
+    void setAutomaticQuality() noexcept { quality.store (-1); }
+    static constexpr int liveBlockLimit = 256;
+    /** Audio thread / tests: the quality currently running (-1 before the first block). */
+    int getActiveQuality() const noexcept { return activeQuality; }
 
     /** buffer has 2 channels; numInputChannels is 1 (mono in) or 2.
         offline = true forces Studio quality (bounces always render at full quality). */
@@ -71,8 +78,18 @@ private:
     CabIR cab;
     dsp::Smoother smoother;
 
-    std::atomic<int> quality { (int) Quality::studio };
+    std::atomic<int> quality { -1 };   // -1 = automatic
     int activeQuality = -1;
+    void applyQuality (int q) noexcept;
+
+    // Automatic quality: decided from the biggest block seen in each half second, so the
+    // odd short block Logic sends at a loop point or automation change doesn't flip it.
+    int autoQuality = -1, recentMaxBlock = 0;
+    double samplesSinceDecision = 0.0;
+
+    // A quality change dips the output for a moment (10 ms out, 10 ms back) so it never clicks.
+    float switchFade = 1.0f;
+    int fadeState = 0;   // -1 fading out, +1 fading in, 0 steady
     double baseRate = 48000.0;
 
     void foldInputToMono (juce::AudioBuffer<float>& buffer) noexcept;

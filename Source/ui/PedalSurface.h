@@ -154,8 +154,9 @@ inline const juce::Image& wear (const juce::String& name, float w, float h, int 
     return it->second;
 }
 
-/** Conic "spun aluminium" disc: bright streaks where the light catches the turning marks. */
-inline void spunMetal (juce::Graphics& g, juce::Rectangle<float> r)
+/** Conic "spun aluminium" disc: bright streaks where the light catches the turning marks.
+    `rotation` turns the whole disc with its knob (radians, clockwise). */
+inline void spunMetal (juce::Graphics& g, juce::Rectangle<float> r, float rotation = 0.0f)
 {
     const auto c = r.getCentre();
     const float rad = r.getWidth() * 0.5f;
@@ -166,7 +167,7 @@ inline void spunMetal (juce::Graphics& g, juce::Rectangle<float> r)
         const float a0 = juce::MathConstants<float>::twoPi * (float) i / (float) steps;
         const float a1 = juce::MathConstants<float>::twoPi * (float) (i + 1) / (float) steps + 0.01f;
         const float am = (a0 + a1) * 0.5f;
-        const float v = std::pow (0.5f + 0.5f * std::cos (2.0f * (am + 0.75f)), 1.6f);
+        const float v = std::pow (0.5f + 0.5f * std::cos (2.0f * (am - rotation + 0.75f)), 1.6f);
         juce::Path wedge;
         wedge.startNewSubPath (c);
         wedge.lineTo (c.x + std::cos (a0) * rad, c.y + std::sin (a0) * rad);
@@ -180,6 +181,16 @@ inline void spunMetal (juce::Graphics& g, juce::Rectangle<float> r)
     {
         g.setColour (juce::Colours::black.withAlpha (0.06f));
         g.drawEllipse (juce::Rectangle<float> (rad * 2 * k, rad * 2 * k).withCentre (c), juce::jmax (0.15f, rad * 0.02f));
+    }
+    // a few small machining marks: they ride round with the knob, so turning it is visible on the cap too
+    static const float marks[][3] = { { 0.4f, 0.55f, 0.32f }, { 2.3f, 0.72f, 0.22f }, { 3.6f, 0.38f, 0.28f }, { 5.1f, 0.8f, 0.18f } };
+    for (const auto& m : marks)
+    {
+        const float a0 = m[0] + rotation, rr = rad * m[1];
+        juce::Path arc;
+        arc.addCentredArc (c.x, c.y, rr, rr, 0.0f, a0, a0 + m[2], true);
+        g.setColour (juce::Colours::black.withAlpha (0.16f));
+        g.strokePath (arc, juce::PathStrokeType (juce::jmax (0.15f, rad * 0.03f)));
     }
 }
 

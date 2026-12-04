@@ -50,9 +50,6 @@ public:
     int getIRVersion() const noexcept { return irVersion.load(); }
 
     // Live/Studio: a global setting, remembered across instances and projects.
-    using Quality = stompbox::Engine::Quality;
-    void setQuality (Quality q);
-    Quality getQuality() const noexcept { return engine.getQuality(); }
 
     juce::File getLastIRFolder() const;
 

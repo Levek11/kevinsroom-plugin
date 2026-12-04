@@ -325,6 +325,39 @@ int main (int argc, char** argv)
                    + juce::String (ds - dm, 2) + " dB)");
         }
 
+        // Automatic quality: playback-size blocks run Studio, live-size blocks run Live,
+        // the odd short block during playback doesn't flip it, and the switch is clean.
+        {
+            Engine e; e.prepare (fs, 1024);
+            dsp::Royal30Settings s; e.setAmpSettings (s);
+            juce::AudioBuffer<float> io (2, n);
+            io.copyFrom (0, 0, guitar, 0, 0, n); io.clear (1, 0, n);
+            int pos = 0;
+            auto feed = [&] (std::initializer_list<int> pattern, double seconds)
+            {
+                const int end = juce::jmin (n, pos + (int) (seconds * fs));
+                while (pos < end)
+                    for (int blk : pattern)
+                    {
+                        const int len = juce::jmin (blk, n - pos);
+                        if (len <= 0) break;
+                        juce::AudioBuffer<float> v (io.getArrayOfWritePointers(), 2, pos, len);
+                        e.process (v, 1, false);
+                        pos += len;
+                    }
+            };
+            feed ({ 1024 }, 1.2);
+            const bool studioOnPlayback = e.getActiveQuality() == (int) Engine::Quality::studio;
+            feed ({ 1024, 1024, 64, 1024 }, 1.2);
+            const bool stillStudio = e.getActiveQuality() == (int) Engine::Quality::studio;
+            feed ({ 128 }, 1.2);
+            const bool liveWhenPlaying = e.getActiveQuality() == (int) Engine::Quality::live;
+            feed ({ 1024 }, 1.2);
+            const bool backToStudio = e.getActiveQuality() == (int) Engine::Quality::studio;
+            check (studioOnPlayback && stillStudio && liveWhenPlaying && backToStudio && allFinite (io),
+                   "automatic quality: Studio on playback, Live while playing through, no flip on a stray short block");
+        }
+
         // Link off with two different IRs: a mono chain comes out in stereo.
         {
             Engine e; e.prepare (fs, block);

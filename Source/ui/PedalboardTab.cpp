@@ -184,7 +184,11 @@ void PedalboardTab::mouseDown (const juce::MouseEvent& e)
     press.at = e.position;
     press.pedal = boardPedalAt (e.position);
     if (press.pedal >= 0)
+    {
         press.footswitch = footswitchAt (press.pedal, e.position);
+        if (press.footswitch >= 0)
+            stomp.press (press.pedal, press.footswitch);
+    }
     else if ((press.pedal = shelfPedalAt (e.position)) >= 0)
         press.fromShelf = true;
 }
@@ -246,6 +250,7 @@ void PedalboardTab::updateDragTarget (juce::Point<float> local)
 
 void PedalboardTab::mouseUp (const juce::MouseEvent& e)
 {
+    stomp.release();
     if (drag.active())
     {
         const int index = drag.index, target = drag.target;
@@ -304,6 +309,8 @@ void PedalboardTab::paint (juce::Graphics& g)
         PedalPainter::Look look;
         look.hover = (i == hoverPedal && hoverFootswitch < 0);
         look.footswitchHover = i == hoverPedal ? hoverFootswitch : -1;
+        look.footswitchPressed = i == stomp.pedal ? stomp.footswitch : -1;
+        look.pressAmount = stomp.amount;
         look.liveCount = processor.pedalTelemetry (i, look.live.data());
         PedalPainter::draw (g, catalog()[(size_t) i], model.pedal (i), pedalRectLocal (i), look);
     }

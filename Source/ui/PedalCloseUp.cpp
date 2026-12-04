@@ -104,6 +104,8 @@ void PedalCloseUp::paint (juce::Graphics& g)
         look.showLabels = true;
         look.activeControl = activeControl >= 0 ? activeControl : hoverControl;
         look.footswitchHover = hoverFootswitch;
+        look.footswitchPressed = stomp.footswitch;
+        look.pressAmount = stomp.amount;
         look.liveCount = processor.pedalTelemetry (index, look.live.data());
         PedalPainter::draw (g, def, board.pedal (index), pedal, look);
     }
@@ -163,6 +165,7 @@ void PedalCloseUp::mouseDown (const juce::MouseEvent& e)
 
     if (const int f = footswitchAt (e.position); f >= 0)
     {
+        stomp.press (index, f);
         processor.editBoard ([&] (BoardModel& b)
         {
             const auto& st = b.pedal (index);
@@ -210,6 +213,7 @@ void PedalCloseUp::mouseDrag (const juce::MouseEvent& e)
 
 void PedalCloseUp::mouseUp (const juce::MouseEvent& e)
 {
+    stomp.release();
     if (pressedOutside && ! pedalBounds().contains (e.position))
     {
         if (onClose) onClose();

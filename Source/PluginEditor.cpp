@@ -10,12 +10,12 @@ void TabButton::paintButton (juce::Graphics& g, bool over, bool)
     auto r = getLocalBounds().toFloat();
     const bool on = getToggleState();
     g.setColour (on ? colours::text : over ? colours::textSoft : colours::muted);
-    g.setFont (Fonts::ui (16.8f, true));   // 20% larger
-    g.drawText (getButtonText(), r.withTrimmedBottom (2.0f), juce::Justification::centred);
+    g.setFont (Fonts::ui (25.2f, true));
+    g.drawText (getButtonText(), r.withTrimmedBottom (3.0f), juce::Justification::centred);
     if (on)
     {
         g.setColour (colours::accent);
-        g.fillRect (r.removeFromBottom (2.0f));
+        g.fillRect (r.removeFromBottom (3.0f));
     }
 }
 
@@ -26,10 +26,10 @@ void SegmentButton::paintButton (juce::Graphics& g, bool over, bool)
     if (on || over)
     {
         g.setColour (on ? colours::segmentOn : juce::Colours::white.withAlpha (0.05f));
-        g.fillRoundedRectangle (r, 6.0f);
+        g.fillRoundedRectangle (r, 10.0f);
     }
     g.setColour (on ? colours::text : colours::muted);
-    g.setFont (Fonts::ui (12.0f, on));
+    g.setFont (Fonts::mono (19.8f));
     g.drawText (getButtonText(), r, juce::Justification::centred);
 }
 
@@ -45,13 +45,6 @@ MainView::MainView (StompBoxProcessor& p) : processor (p), pedalboard (p), ampCa
     ampTab.onClick = [this] { showTab (1); };
     smootherTab.onClick = [this] { showTab (2); };
 
-    liveButton.setTooltip ("Live: lighter on CPU so small buffers play without crackles. Bounces always render in Studio quality.");
-    studioButton.setTooltip ("Studio: full quality. Remembered for every StompBox instance.");
-    liveButton.onClick = [this] { processor.setQuality (StompBoxProcessor::Quality::live); updateQualityButtons(); };
-    studioButton.onClick = [this] { processor.setQuality (StompBoxProcessor::Quality::studio); updateQualityButtons(); };
-    addAndMakeVisible (liveButton);
-    addAndMakeVisible (studioButton);
-    updateQualityButtons();
 
     for (int i = 0; i < 3; ++i)
     {
@@ -102,33 +95,22 @@ void MainView::showTab (int index)
     repaint();
 }
 
-void MainView::updateQualityButtons()
-{
-    const bool live = processor.getQuality() == StompBoxProcessor::Quality::live;
-    liveButton.setToggleState (live, juce::dontSendNotification);
-    studioButton.setToggleState (! live, juce::dontSendNotification);
-}
-
 void MainView::resized()
 {
     auto r = getLocalBounds();
     auto header = r.removeFromTop (headerHeight);
 
-    auto tabs = header.withTrimmedLeft (24 + 236 + 20);   // room for the taped-up wordmark
-    pedalboardTab.setBounds (tabs.removeFromLeft (116));
+    auto tabs = header.withTrimmedLeft (382);   // room for the taped-up wordmark
+    pedalboardTab.setBounds (tabs.removeFromLeft (150));
     tabs.removeFromLeft (16);
-    ampTab.setBounds (tabs.removeFromLeft (108));
+    ampTab.setBounds (tabs.removeFromLeft (140));
     tabs.removeFromLeft (16);
-    smootherTab.setBounds (tabs.removeFromLeft (108));
+    smootherTab.setBounds (tabs.removeFromLeft (140));
 
-    auto seg = header.removeFromRight (24 + 136).withTrimmedRight (24).withSizeKeepingCentre (136, 36).reduced (3);
-    liveButton.setBounds (seg.removeFromLeft (seg.getWidth() / 2));
-    studioButton.setBounds (seg);
-
-    header.removeFromRight (20);
-    auto sizes = header.removeFromRight (216).withSizeKeepingCentre (216, 36).reduced (3);
+    header.removeFromRight (24);
+    auto sizes = header.removeFromRight (286).withSizeKeepingCentre (286, 60).reduced (4);   // 10% larger
     for (auto& b : sizeButtons)
-        b.setBounds (sizes.removeFromLeft (70));
+        b.setBounds (sizes.removeFromLeft (92));
 
     pedalboard.setBounds (r);
     ampCab.setBounds (r);
@@ -142,25 +124,24 @@ void MainView::paint (juce::Graphics& g)
     g.setColour (colours::headerLine);
     g.fillRect (header.removeFromBottom (1.0f));
 
-    bedroom::tapeWordmark (g, juce::Rectangle<float> (14.0f, 0.0f, 240.0f, (float) headerHeight));
+    bedroom::tapeWordmark (g, juce::Rectangle<float> (21.0f, 0.0f, 360.0f, (float) headerHeight), 1.5f);
 
     // Segment tracks
     auto track = [&] (juce::Component& first, juce::Component& last)
     {
-        const auto r = juce::Rectangle<float> ((float) first.getX() - 3.0f, (float) first.getY() - 3.0f,
-                                               (float) (last.getRight() - first.getX()) + 6.0f, (float) first.getHeight() + 6.0f);
+        const auto r = juce::Rectangle<float> ((float) first.getX() - 4.0f, (float) first.getY() - 4.0f,
+                                               (float) (last.getRight() - first.getX()) + 8.0f, (float) first.getHeight() + 8.0f);
         g.setColour (colours::card);
-        g.fillRoundedRectangle (r, 8.0f);
+        g.fillRoundedRectangle (r, 13.0f);
         g.setColour (colours::cardBorder);
-        g.drawRoundedRectangle (r.reduced (0.5f), 8.0f, 1.0f);
+        g.drawRoundedRectangle (r.reduced (0.5f), 13.0f, 1.5f);
     };
-    track (liveButton, studioButton);
     if (sizeButtons[0].isVisible())
     {
         track (sizeButtons[0], sizeButtons[2]);
         g.setColour (colours::muted);
-        drawTracked (g, "BOARD", Fonts::ui (11.0f), 0.08f,
-                     juce::Rectangle<float> ((float) sizeButtons[0].getX() - 60.0f, 0.0f, 48.0f, (float) headerHeight),
+        drawTracked (g, "BOARD", Fonts::mono (18.2f), 0.08f,
+                     juce::Rectangle<float> ((float) sizeButtons[0].getX() - 92.0f, 0.0f, 77.0f, (float) headerHeight),
                      juce::Justification::right);
     }
 }
