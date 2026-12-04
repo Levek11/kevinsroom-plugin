@@ -37,7 +37,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build/_deps
-          key: juce-8.0.9-${{ runner.os }}-v1
+          key: juce-8.0.9-${{ runner.os }}-${{ github.event.repository.name }}-v1   # cache is tied to the repo path
 
       - name: Configure
         run: |
