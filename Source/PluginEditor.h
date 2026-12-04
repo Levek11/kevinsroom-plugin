@@ -35,7 +35,6 @@ public:
 
 public:
     void showTab (int index);   // public so tests and screenshots can switch tabs
-    void paintOverChildren (juce::Graphics&) override;
 private:
     int currentTab = 0;
     void updateQualityButtons();

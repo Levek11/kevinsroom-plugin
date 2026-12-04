@@ -368,12 +368,12 @@ juce::Rectangle<float> AmpCabTab::ampBounds() const
 {
     const auto main = getLocalBounds().withTrimmedRight (asideWidth).toFloat();
     // The amp has the room to itself now: bigger, standing on the floor.
-    return juce::Rectangle<float> (760.0f, 460.0f).withCentre ({ main.getCentreX(), main.getY() + 400.0f });
+    return juce::Rectangle<float> (813.0f, 492.0f).withCentre ({ main.getCentreX(), main.getY() + 420.0f });
 }
 
 juce::Rectangle<float> AmpCabTab::controlPanelBounds() const
 {
-    return ampBounds().reduced (20.0f).removeFromTop (112.0f);
+    return ampBounds().reduced (21.0f).removeFromTop (120.0f);
 }
 
 void AmpCabTab::resized()
@@ -381,7 +381,7 @@ void AmpCabTab::resized()
     const auto panel = controlPanelBounds().toNearestInt();
     channel.setBounds (panel.getX() + 26, panel.getCentreY() - 24, 164, 48);
 
-    const int knobW = 52, labelH = 22;
+    const int knobW = 56, labelH = 22;
     const int left = panel.getX() + 230, right = panel.getRight() - 84;
     const int gap = (right - left - 5 * knobW) / 4;   // spread the knobs across the wider plate
     int x = left;
@@ -483,13 +483,13 @@ void AmpCabTab::paint (juce::Graphics& g)
     drawTracked (g, "ON", Fonts::label (10.5f), 0.1f, juce::Rectangle<float> (40.0f, 14.0f).withCentre ({ lampC.x, lampC.y + 24.0f }), juce::Justification::centred);
 
     // piping between the plate and the grille, then the grille with its own piping
-    auto grille = amp.reduced (20.0f).withTrimmedTop (112.0f + 18.0f);
+    auto grille = amp.reduced (21.0f).withTrimmedTop (120.0f + 19.0f);
     amplook::piping (g, juce::Line<float> (amp.getX() + 22.0f, grille.getY() - 9.0f, amp.getRight() - 22.0f, grille.getY() - 9.0f), 2.6f);
     amplook::grilleCloth (g, grille);
     amplook::piping (g, grille.expanded (1.0f), 4.0f, 3.4f);
 
     // cast badge, top-left of the cloth
-    amplook::badge (g, "ROYAL 30", Fonts::lettering (36.0f), { grille.getX() + 30.0f, grille.getY() + 18.0f });
+    amplook::badge (g, "ROYAL 30", Fonts::lettering (38.5f), { grille.getX() + 32.0f, grille.getY() + 19.0f });
 
     // --- aside --------------------------------------------------------------------
     const auto aside = getLocalBounds().removeFromRight (asideWidth).toFloat();

@@ -102,13 +102,6 @@ void MainView::showTab (int index)
     repaint();
 }
 
-void MainView::paintOverChildren (juce::Graphics& g)
-{
-    // Disposable-camera date stamp, bottom-right of the room (left of the shelf/aside where there is one)
-    const float right = (float) (currentTab == 2 ? getWidth() : getWidth() - 360) - 18.0f;
-    stompbox::ui::bedroom::dateStamp (g, { right, (float) getHeight() - 8.0f }, "'03 12 04");
-}
-
 void MainView::updateQualityButtons()
 {
     const bool live = processor.getQuality() == StompBoxProcessor::Quality::live;

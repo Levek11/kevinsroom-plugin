@@ -524,11 +524,6 @@ inline void plywoodBoard (juce::Graphics& g, juce::Rectangle<float> board)
     g.setColour (juce::Colour (0xffc8a479).withAlpha (0.35f));
     g.drawRect (board.reduced (3.0f), 1.0f);
 
-    // gaffer tape across the edges
-    const juce::Colour gaffer (0xf0232224);
-    tape (g, { board.getX() + 60.0f, board.getY() + 4.0f }, 120.0f, 26.0f, 0.02f, gaffer, 1);
-    tape (g, { board.getRight() - 90.0f, board.getBottom() - 4.0f }, 150.0f, 26.0f, -0.03f, gaffer, 2);
-    tape (g, { board.getX() + 4.0f, board.getCentreY() + 40.0f }, 90.0f, 26.0f, 1.55f, gaffer, 3);
 
     // stickers
     auto sticker = [&] (juce::Rectangle<float> r, float a, juce::Colour bg, juce::Colour fg, const juce::String& text, bool round)

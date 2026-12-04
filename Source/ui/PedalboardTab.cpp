@@ -74,6 +74,7 @@ void PedalboardTab::updateGeometry()
     const auto main = mainArea();
     const float rugW = boardW() + 180.0f, rugH = boardH() + 208.0f;
     scale = juce::jmin (1.0f, (main.getWidth() - 40.0f) / rugW, (main.getHeight() - 110.0f) / rugH);
+    scale *= 1.03f;   // the board and rug 3% larger; the layout keeps enough margin for it
     boardOrigin = { main.getCentreX() - boardW() * scale * 0.5f, main.getCentreY() - 20.0f - boardH() * scale * 0.5f };
 }
 

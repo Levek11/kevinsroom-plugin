@@ -29,14 +29,14 @@ A late-night 90s/2000s bedroom look, kept calm so the gear stays the focus:
   height, nickel stomp switches and mini toggles that tilt, all lit from the
   top-left. Pedal names are up to 10% larger where they fit.
 - **Pedalboard tab**: the board on a striped rug, the pedal shelf as stained
-  wood planks.
+  wood planks. Suppressor is now a dusty navy blue (#344D78).
 - **Amp / Cab tab**: the Royal 30 in tolex with a brushed-gold plate, diamond
   grille cloth and cream chickenhead knobs, on an acoustic-foam wall.
 - **Smoother tab**: the rack unit on its own, larger. Its screen shows the
   incoming sound as grey hi-fi bars and the cuts in full colour, hanging from
   the top (green to 7 dB, yellow to 13 dB, red beyond), 60 bars, with a dB
   scale for the cut on the right.
-- Fairy lights along the top, a disposable-camera date stamp in the corner.
+- Fairy lights along the top.
 - Type: a bold handwriting face for names and headings, JetBrains Mono for
   small text.
 

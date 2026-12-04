@@ -163,7 +163,7 @@ static std::vector<PedalDef> build()
     // Suppressor: inline noise gate (no effects loop). Layout as the Silencer:
     // RELEASE and THRESH on top, REDUCTION centred below.
     v.push_back ({ "suppressor", "SUPPRESSOR", "NOISE GATE", "Electro-Harmonix Silencer",
-                   0xff2a2e33, 0xfff1ede5, 1, false, 1, 86.0f, 10.5f, D::none, "", 0, 0,
+                   0xff344d78, 0xfff1ede5, 1, false, 1, 86.0f, 10.5f, D::none, "", 0, 0,
                    { { "release",   "RELEASE",   K::knob, 26.0f, 22.0f, 26.0f, 0.30f },
                      { "threshold", "THRESH",    K::knob, 86.0f, 22.0f, 26.0f, 0.30f },
                      { "reduction", "REDUCTION", K::knob, 56.0f, 52.0f, 26.0f, 0.75f } } });
