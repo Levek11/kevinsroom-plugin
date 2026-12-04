@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(StompBox VERSION 0.6.0 LANGUAGES C CXX)
+project(StompBox VERSION 0.11.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -56,7 +56,7 @@ juce_add_plugin(StompBox
 juce_add_binary_data(StompBoxAssets
     HEADER_NAME StompBoxAssets.h
     NAMESPACE StompBoxAssets
-    SOURCES assets/fonts/Goldman-Bold.ttf assets/fonts/ArchivoBlack-Regular.ttf)
+    SOURCES assets/fonts/KevinsRoomHand-Bold.ttf assets/fonts/JetBrainsMono-SemiBold.ttf)
 
 set(STOMPBOX_DSP_SOURCES
     Source/board/PedalCatalog.cpp

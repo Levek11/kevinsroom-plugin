@@ -4,6 +4,7 @@
 #include "ui/StompLookAndFeel.h"
 #include "ui/AmpCabTab.h"
 #include "ui/PedalboardTab.h"
+#include "ui/SmootherTab.h"
 
 namespace stompbox::ui
 {
@@ -32,18 +33,22 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+public:
+    void showTab (int index);   // public so tests and screenshots can switch tabs
+    void paintOverChildren (juce::Graphics&) override;
 private:
-    void showTab (int index);
+    int currentTab = 0;
     void updateQualityButtons();
     void updateBoardSizeButtons();
     void setBoardSize (int size);
 
     StompBoxProcessor& processor;
-    TabButton pedalboardTab { "Pedalboard" }, ampTab { "Amp / Cab" };
+    TabButton pedalboardTab { "Pedalboard" }, ampTab { "Amp / Cab" }, smootherTab { "Smoother" };
     SegmentButton liveButton { "Live" }, studioButton { "Studio" };
     SegmentButton sizeButtons[3] { SegmentButton { "Small" }, SegmentButton { "Medium" }, SegmentButton { "Large" } };
     PedalboardTab pedalboard;
     AmpCabTab ampCab;
+    SmootherTab smoother;
 };
 
 } // namespace stompbox::ui

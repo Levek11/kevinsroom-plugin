@@ -4,28 +4,35 @@
 namespace stompbox::ui
 {
 
-juce::Font Fonts::wordmark (float height)
+// Kevin's Room type: a bold handwriting face (Covered By Your Grace, emboldened) for the logo,
+// pedal names and headings; JetBrains Mono for small and body text.
+static juce::Typeface::Ptr hand()
 {
-    static auto typeface = juce::Typeface::createSystemTypefaceFor (StompBoxAssets::GoldmanBold_ttf,
-                                                                    StompBoxAssets::GoldmanBold_ttfSize);
-    return juce::Font (juce::FontOptions (typeface).withHeight (height));
+    static auto t = juce::Typeface::createSystemTypefaceFor (StompBoxAssets::KevinsRoomHandBold_ttf, StompBoxAssets::KevinsRoomHandBold_ttfSize);
+    return t;
 }
 
-juce::Font Fonts::lettering (float height)
+static juce::Typeface::Ptr mono()
 {
-    static auto typeface = juce::Typeface::createSystemTypefaceFor (StompBoxAssets::ArchivoBlackRegular_ttf,
-                                                                    StompBoxAssets::ArchivoBlackRegular_ttfSize);
-    return juce::Font (juce::FontOptions (typeface).withHeight (height));
+    static auto t = juce::Typeface::createSystemTypefaceFor (StompBoxAssets::JetBrainsMonoSemiBold_ttf, StompBoxAssets::JetBrainsMonoSemiBold_ttfSize);
+    return t;
 }
 
-juce::Font Fonts::ui (float height, bool bold)
+// The handwriting runs small for its point size, so it's scaled up a little.
+juce::Font Fonts::wordmark (float height)  { return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.3f)); }
+juce::Font Fonts::lettering (float height) { return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.35f)); }
+
+// Text 14 px and up is a heading (handwriting); below that it's body text (mono).
+juce::Font Fonts::ui (float height, bool)
 {
-    return juce::Font (juce::FontOptions (height, bold ? juce::Font::bold : juce::Font::plain));
+    if (height >= 14.0f) return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.4f));
+    return juce::Font (juce::FontOptions (mono()).withHeight (height * 0.98f));
 }
 
 juce::Font Fonts::label (float height)
 {
-    return juce::Font (juce::FontOptions (height, juce::Font::bold));
+    if (height >= 14.0f) return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.45f));
+    return juce::Font (juce::FontOptions (mono()).withHeight (height * 0.96f));
 }
 
 void drawTracked (juce::Graphics& g, const juce::String& text, juce::Font font, float tracking,

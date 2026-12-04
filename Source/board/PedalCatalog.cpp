@@ -43,8 +43,7 @@ static std::vector<PedalDef> build()
                    { { "volume", "VOLUME", K::knob, 24.0f, 22.0f, 24.0f, 0.45f },
                      { "drive",  "DRIVE",  K::knob, 88.0f, 22.0f, 24.0f, 0.45f },
                      { "gain",   "GAIN",   K::toggle, 24.0f, 55.0f, 14.0f, 1.0f, 2, dark, light, "HI|LO" },
-                     { "tone",   "TONE",   K::knob, 88.0f, 58.0f, 24.0f, 0.35f },
-                     { "hicut",  "HI-CUT", K::toggle, 56.0f, 58.0f, 11.0f, 1.0f, 2, dark, light, "ON|OFF" } } });
+                     { "tone",   "TONE",   K::knob, 88.0f, 58.0f, 24.0f, 0.35f } } });
 
     v.push_back ({ "scotland", "SCOTLAND", "OVERDRIVE", "JHS Kilt V2",
                    0xffbfc1c3, 0xff1e1e1e, 1, false, 1, 90.0f, 12.0f, D::none, "", 0, 0,
@@ -65,12 +64,12 @@ static std::vector<PedalDef> build()
 
     // --- Row 2: compressors and the dual overdrive ------------------------------
     v.push_back ({ "freshSqueeze", "FRESH\nSQUEEZE", "COMPRESSOR", "JHS Pulp 'N' Peel V4",
-                   0xffef7822, 0xff1e1e1e, 1, false, 1, 88.0f, 12.0f, D::none, "", 0, 0,
+                   0xffef7822, 0xff1e1e1e, 1, false, 1, 86.0f, 12.0f, D::none, "", 0, 0,
                    { { "volume", "VOLUME", K::knob, 26.0f, 26.0f, 20.0f, 0.5f, 1, cream, dark },
                      { "comp",   "COMP",   K::knob, 86.0f, 26.0f, 20.0f, 0.5f, 1, cream, dark },
                      { "eq",     "EQ",     K::knob, 26.0f, 62.0f, 20.0f, 0.5f, 1, cream, dark },
                      { "blend",  "BLEND",  K::knob, 86.0f, 62.0f, 20.0f, 0.7f, 1, cream, dark },
-                     { "dirt",   "DIRT",   K::toggle, 56.0f, 29.0f, 12.0f, 0.0f, 2, dark, light, "OFF|ON" } } });
+                     { "dirt",   "DIRT",   K::toggle, 56.0f, 44.0f, 12.0f, 0.0f, 2, dark, light, "OFF|ON" } } });
 
     v.push_back ({ "pacific76", "PACIFIC 76", "COMPRESSOR", "Origin Effects Cali76",
                    0xffb8b7b0, 0xff1e1e1e, 1, false, 1, 84.0f, 11.0f, D::meter, "", 0xff8a7a4a, 0,

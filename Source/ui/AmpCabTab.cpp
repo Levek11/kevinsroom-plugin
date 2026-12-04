@@ -1,4 +1,7 @@
 #include "AmpCabTab.h"
+#include "Bedroom.h"
+#include "AmpLook.h"
+#include <cstdlib>
 #include "../PluginProcessor.h"
 
 namespace stompbox::ui
@@ -16,6 +19,7 @@ AmpKnob::AmpKnob (juce::AudioProcessorValueTreeState& state, const char* paramID
     slider.setMouseDragSensitivity (220);
     slider.setDoubleClickReturnValue (true, 0.5);
     slider.setTitle (l);
+    slider.setLookAndFeel (&amplook::knobLnF());   // chickenhead knobs
     slider.setPopupDisplayEnabled (false, false, nullptr);
     slider.onDragStart = slider.onDragEnd = slider.onValueChange = [this] { repaint(); };
     addAndMakeVisible (slider);
@@ -30,7 +34,7 @@ void AmpKnob::paint (juce::Graphics& g)
 {
     auto area = getLocalBounds().toFloat().withTrimmedTop ((float) getWidth() + 4.0f);
     const bool dragging = slider.isMouseButtonDown();
-    g.setColour (dragging ? colours::text : colours::panelLabel);
+    g.setColour (dragging ? juce::Colour (0xff120d05) : juce::Colour (0xff2a2112));   // engraved into the gold plate
     drawTracked (g, dragging ? juce::String (slider.getValue() * 10.0, 1) : label,
                  Fonts::label (10.5f), 0.1f, area.removeFromTop (14.0f), juce::Justification::centred);
 }
@@ -65,10 +69,13 @@ void ChannelSwitch::resized()
 void ChannelSwitch::paint (juce::Graphics& g)
 {
     auto r = getLocalBounds().toFloat();
-    g.setColour (colours::panelLabel);
+    g.setColour (juce::Colour (0xff2a2112));
     drawTracked (g, "CHANNEL", Fonts::label (10.5f), 0.1f, r.removeFromTop (14.0f), juce::Justification::left);
     r.removeFromTop (6.0f);
-    g.setColour (juce::Colour (0xff0e0e10));
+    // recessed slot cut into the plate
+    g.setColour (juce::Colours::white.withAlpha (0.35f));
+    g.fillRoundedRectangle (r.translated (0.0f, 1.0f), 6.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff050505), 0.0f, r.getY(), juce::Colour (0xff1a1a1c), 0.0f, r.getBottom(), false));
     g.fillRoundedRectangle (r, 6.0f);
 }
 
@@ -350,10 +357,9 @@ AmpCabTab::AmpCabTab (StompBoxProcessor& p)
       cut    (p.apvts, "ampCut",    "CUT"),
       master (p.apvts, "ampMaster", "MASTER"),
       cabCard (p),
-      outputCard (p.apvts),
-      smoother (p)
+      outputCard (p.apvts)
 {
-    for (auto* c : std::initializer_list<juce::Component*> { &channel, &volume, &treble, &bass, &cut, &master, &cabCard, &outputCard, &smoother })
+    for (auto* c : std::initializer_list<juce::Component*> { &channel, &volume, &treble, &bass, &cut, &master, &cabCard, &outputCard })
         addAndMakeVisible (c);
     cabCard.onHeightChanged = [this] { resized(); };
 }
@@ -361,8 +367,8 @@ AmpCabTab::AmpCabTab (StompBoxProcessor& p)
 juce::Rectangle<float> AmpCabTab::ampBounds() const
 {
     const auto main = getLocalBounds().withTrimmedRight (asideWidth).toFloat();
-    // The amp stands at the back; the Smoother unit sits on the floor in front of it.
-    return juce::Rectangle<float> (680.0f, 350.0f).withCentre ({ main.getCentreX(), main.getY() + 212.0f });
+    // The amp has the room to itself now: bigger, standing on the floor.
+    return juce::Rectangle<float> (760.0f, 460.0f).withCentre ({ main.getCentreX(), main.getY() + 400.0f });
 }
 
 juce::Rectangle<float> AmpCabTab::controlPanelBounds() const
@@ -375,11 +381,10 @@ void AmpCabTab::resized()
     const auto panel = controlPanelBounds().toNearestInt();
     channel.setBounds (panel.getX() + 26, panel.getCentreY() - 24, 164, 48);
 
-    const int knobW = 48, gap = 24, labelH = 22;
-    const int total = 5 * knobW + 4 * gap;
-    int x = panel.getX() + 222;
-    jassert (x + total < (int) panel.getRight() - 70);
-    juce::ignoreUnused (total);
+    const int knobW = 52, labelH = 22;
+    const int left = panel.getX() + 230, right = panel.getRight() - 84;
+    const int gap = (right - left - 5 * knobW) / 4;   // spread the knobs across the wider plate
+    int x = left;
     const int y = panel.getCentreY() - (knobW + labelH) / 2 + 4;
     for (auto* k : { &volume, &treble, &bass, &cut, &master })
     {
@@ -391,123 +396,100 @@ void AmpCabTab::resized()
     cabCard.setBounds (aside.removeFromTop (cabCard.preferredHeight()));
     aside.removeFromTop (16);
     outputCard.setBounds (aside.removeFromTop (102));
-
-    const auto main = getLocalBounds().withTrimmedRight (asideWidth);
-    smoother.setBounds (juce::Rectangle<int> (SmootherUnit::preferredWidth, SmootherUnit::preferredHeight)
-                            .withCentre ({ main.getCentreX(), (int) ampBounds().getBottom() + 214 }));
 }
 
 void AmpCabTab::paint (juce::Graphics& g)
 {
     const auto main = getLocalBounds().withTrimmedRight (asideWidth).toFloat();
 
-    // --- Room: wall over a wooden floor ---------------------------------------
-    const float floorY = ampBounds().getBottom() + 2.0f;   // the amp stands on the floor
-    g.setColour (juce::Colour (0xff495049));
-    g.fillRect (main.withBottom (floorY));
-    for (float x = main.getX(), i = 0; x < main.getRight(); x += 180.0f, ++i)
-    {
-        g.setColour ((int) i % 2 == 0 ? juce::Colour (0xff7a5435) : juce::Colour (0xff6f4a2e));
-        g.fillRect (juce::Rectangle<float> (x, floorY, 180.0f, main.getBottom() - floorY));
-        g.setColour (juce::Colour (0xff5a3a22));
-        g.fillRect (juce::Rectangle<float> (x + 177.0f, floorY, 3.0f, main.getBottom() - floorY));
-    }
-    g.setColour (juce::Colour (0xff3a2a1e));
-    g.fillRect (main.getX(), floorY, main.getWidth(), main.getHeight() * 0.01f);
+    // --- Room: the minimal room, on acoustic foam (the Smoother tab keeps the plain wall)
+    bedroom::minimalRoom (g, main, bedroom::Wall::foam);
 
     // --- The amp ------------------------------------------------------------------
     const auto amp = ampBounds();
 
-    // floor shadow
-    g.setColour (juce::Colours::black.withAlpha (0.35f));
-    g.fillEllipse (amp.getX() + 20.0f, amp.getBottom() - 6.0f, amp.getWidth() - 40.0f, 26.0f);
+    // floor shadow: soft and wide, then tight contact under the feet
+    for (int k = 0; k < 6; ++k)
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.08f));
+        g.fillEllipse (amp.getX() - 10.0f + (float) k * 6.0f, amp.getBottom() - 12.0f + (float) k, amp.getWidth() + 30.0f - (float) k * 12.0f, 40.0f - (float) k * 4.0f);
+    }
+    // rubber feet
+    for (float fx : { amp.getX() + 40.0f, amp.getRight() - 96.0f })
+    {
+        const auto foot = juce::Rectangle<float> (56.0f, 12.0f).withPosition (fx, amp.getBottom() - 5.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff2a2a2c), 0.0f, foot.getY(), juce::Colour (0xff050506), 0.0f, foot.getBottom(), false));
+        g.fillRoundedRectangle (foot, 5.0f);
+    }
 
-    // handle
-    g.setColour (juce::Colour (0xff141415));
-    g.fillRoundedRectangle (juce::Rectangle<float> (190.0f, 24.0f).withCentre ({ amp.getCentreX(), amp.getY() - 6.0f }), 10.0f);
+    amplook::handle (g, { amp.getCentreX(), amp.getY() + 1.0f }, 200.0f);
 
-    // feet
-    g.setColour (juce::Colour (0xff0f0f10));
-    g.fillRoundedRectangle (amp.getX() + 30.0f, amp.getBottom() - 4.0f, 56.0f, 12.0f, 5.0f);
-    g.fillRoundedRectangle (amp.getRight() - 86.0f, amp.getBottom() - 4.0f, 56.0f, 12.0f, 5.0f);
-
-    // cabinet
-    g.setColour (colours::ampUpper);
-    g.fillRoundedRectangle (amp, 14.0f);
-    g.setColour (juce::Colour (0xff1b1b1d));
-    g.drawRoundedRectangle (amp.reduced (2.0f), 13.0f, 4.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.06f));
-    g.drawHorizontalLine ((int) amp.getY() + 4, amp.getX() + 14.0f, amp.getRight() - 14.0f);
-
-    // control panel
-    const auto panel = controlPanelBounds();
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff1c1c1e), 0.0f, panel.getY(),
-                                             juce::Colour (0xff141416), 0.0f, panel.getBottom(), false));
-    g.fillRoundedRectangle (panel, 8.0f);
-    g.setColour (juce::Colours::white.withAlpha (0.05f));
-    g.drawRoundedRectangle (panel.reduced (0.5f), 8.0f, 1.0f);
-
-    // ON lamp
-    const auto lamp = juce::Rectangle<float> (14.0f, 14.0f).withCentre ({ panel.getRight() - 40.0f, panel.getCentreY() - 8.0f });
-    g.setColour (juce::Colour (0xffff4a3d).withAlpha (0.35f));
-    g.fillEllipse (lamp.expanded (5.0f));
-    g.setColour (juce::Colour (0xffff4a3d));
-    g.fillEllipse (lamp);
-    g.setColour (colours::panelLabel);
-    drawTracked (g, "ON", Fonts::label (10.5f), 0.1f, juce::Rectangle<float> (40.0f, 14.0f).withCentre ({ lamp.getCentreX(), lamp.getBottom() + 16.0f }),
-                 juce::Justification::centred);
-
-    // grille
-    auto grille = amp.reduced (20.0f).withTrimmedTop (112.0f + 18.0f);
-    g.setColour (juce::Colour (0xff1b1b1d));
-    g.fillRoundedRectangle (grille, 8.0f);
-    auto cloth = grille.reduced (3.0f);
-    g.setColour (juce::Colour (0xffc9bfa8));   // piping
-    g.fillRoundedRectangle (cloth, 7.0f);
-    cloth = cloth.reduced (3.0f);
-    g.setColour (juce::Colour (0xff1b1b1d));
-    g.fillRoundedRectangle (cloth, 6.0f);
-    cloth = cloth.reduced (2.0f);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff734240), cloth.getCentreX(), cloth.getY() + cloth.getHeight() * 0.4f,
-                                             juce::Colour (0xff4f2a29), cloth.getRight(), cloth.getBottom(), true));
-    g.fillRoundedRectangle (cloth, 5.0f);
+    // cabinet in pebbled tolex, lit from the top-left
     {
         juce::Graphics::ScopedSaveState s (g);
-        g.reduceClipRegion (cloth.toNearestInt());
-        g.setColour (juce::Colours::black.withAlpha (0.18f));
-        for (float y = cloth.getY(); y < cloth.getBottom(); y += 4.0f) g.drawHorizontalLine ((int) y, cloth.getX(), cloth.getRight());
-        g.setColour (juce::Colours::black.withAlpha (0.12f));
-        for (float x = cloth.getX(); x < cloth.getRight(); x += 4.0f) g.drawVerticalLine ((int) x, cloth.getY(), cloth.getBottom());
+        juce::Path box; box.addRoundedRectangle (amp, 14.0f);
+        juce::DropShadow (juce::Colours::black.withAlpha (0.5f), 24, { 6, 10 }).drawForPath (g, box);
+        g.reduceClipRegion (box);
+        g.setColour (juce::Colour (0xff18181b));
+        g.fillRect (amp);
+        amplook::drawTexture (g, amplook::tolex (amp.getWidth(), amp.getHeight()), amp);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.10f), amp.getX(), amp.getY(),
+                                                 juce::Colours::black.withAlpha (0.35f), amp.getX() + amp.getWidth() * 0.45f, amp.getBottom(), false));
+        g.fillRect (amp);
+        // rounded edges: a lit top lip, darker sides
+        g.setColour (juce::Colours::white.withAlpha (0.16f));
+        g.fillRect (amp.withHeight (2.0f).reduced (12.0f, 0.0f).translated (0.0f, 1.0f));
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.0f), amp.getRight() - 16.0f, 0.0f, juce::Colours::black.withAlpha (0.4f), amp.getRight(), 0.0f, false));
+        g.fillRect (amp.withLeft (amp.getRight() - 16.0f));
     }
+    for (int c = 0; c < 4; ++c) amplook::cornerCap (g, amp, c);
 
-    // badge
+    // control plate: brushed gold, screwed to the cabinet
+    const auto panel = controlPanelBounds();
     {
-        const auto font = Fonts::lettering (19.0f);
-        const auto badge = juce::Rectangle<float> (170.0f, 38.0f).withCentre ({ cloth.getCentreX(), cloth.getY() + 46.0f });
-        g.setColour (juce::Colours::black.withAlpha (0.45f));
-        g.fillRoundedRectangle (badge.translated (0.0f, 3.0f), 6.0f);
-        g.setGradientFill (juce::ColourGradient (colours::cream, 0.0f, badge.getY(), juce::Colour (0xffd8cdb3), 0.0f, badge.getBottom(), false));
-        g.fillRoundedRectangle (badge, 6.0f);
-        g.setColour (colours::ampUpper);
-        drawTracked (g, "ROYAL 30", font, 0.14f, badge, juce::Justification::centred);
+        g.setColour (juce::Colours::black.withAlpha (0.55f));
+        g.fillRoundedRectangle (panel.expanded (1.5f).translated (0.0f, 2.0f), 4.0f);
+        juce::Graphics::ScopedSaveState s (g);
+        juce::Path plate; plate.addRoundedRectangle (panel, 3.0f);
+        g.reduceClipRegion (plate);
+        juce::ColourGradient gold (juce::Colour (0xffe6c886), panel.getX(), panel.getY(), juce::Colour (0xffa47f3c), panel.getRight(), panel.getBottom(), false);
+        gold.addColour (0.5, juce::Colour (0xffcdaa62));
+        g.setGradientFill (gold);
+        g.fillRect (panel);
+        amplook::drawTexture (g, amplook::brushed (panel.getWidth(), panel.getHeight()), panel);
+        // a soft band of reflected light across the brushing
+        juce::ColourGradient band (juce::Colours::white.withAlpha (0.0f), panel.getX() + panel.getWidth() * 0.15f, 0.0f,
+                                   juce::Colours::white.withAlpha (0.0f), panel.getX() + panel.getWidth() * 0.55f, 0.0f, false);
+        band.addColour (0.5, juce::Colours::white.withAlpha (0.2f));
+        g.setGradientFill (band);
+        g.fillRect (panel);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.0f), 0.0f, panel.getCentreY(), juce::Colours::black.withAlpha (0.18f), 0.0f, panel.getBottom(), false));
+        g.fillRect (panel);
+        g.setColour (juce::Colours::white.withAlpha (0.5f));
+        g.drawHorizontalLine ((int) panel.getY(), panel.getX(), panel.getRight());
     }
+    for (float sx : { panel.getX() + 9.0f, panel.getRight() - 9.0f })
+        for (float sy : { panel.getY() + 9.0f, panel.getBottom() - 9.0f })
+            amplook::screw (g, { sx, sy }, 2.4f, juce::Colour (0xffb08c4a));
+    // engraved model line, under the channel switch
+    g.setColour (juce::Colour (0xff2a2112));
+    drawTracked (g, "ROYAL 30  " + dot + "  TOP BOOST", Fonts::label (9.0f), 0.18f,
+                 juce::Rectangle<float> (200.0f, 12.0f).withPosition (panel.getX() + 26.0f, panel.getBottom() - 22.0f), juce::Justification::left);
 
-    // --- caption ------------------------------------------------------------------
-    {
-        const juce::String text = "Two identical amps, one per side (L and R)  " + dot + "  controls are linked";
-        const auto font = Fonts::ui (13.0f);
-        const float w = juce::GlyphArrangement::getStringWidth (font, text) + 70.0f;
-        auto pill = juce::Rectangle<float> (w, 30.0f).withCentre ({ main.getCentreX(), amp.getBottom() + 40.0f });
-        g.setColour (juce::Colour (0xbf140e0a));
-        g.fillRoundedRectangle (pill, 17.0f);
-        auto inner = pill.reduced (16.0f, 0.0f);
-        g.setColour (colours::accent);
-        g.setFont (Fonts::ui (13.0f, true));
-        g.drawText (juce::CharPointer_UTF8 ("\xc3\x97" "2"), inner.removeFromLeft (26.0f), juce::Justification::centredLeft);
-        g.setColour (juce::Colour (0xfff1e7d8));
-        g.setFont (font);
-        g.drawText (text, inner, juce::Justification::centredLeft);
-    }
+    // pilot lamp
+    const auto lampC = juce::Point<float> (panel.getRight() - 40.0f, panel.getCentreY() - 8.0f);
+    amplook::jewelLamp (g, lampC, 7.0f, true);
+    g.setColour (juce::Colour (0xff2a2112));
+    drawTracked (g, "ON", Fonts::label (10.5f), 0.1f, juce::Rectangle<float> (40.0f, 14.0f).withCentre ({ lampC.x, lampC.y + 24.0f }), juce::Justification::centred);
+
+    // piping between the plate and the grille, then the grille with its own piping
+    auto grille = amp.reduced (20.0f).withTrimmedTop (112.0f + 18.0f);
+    amplook::piping (g, juce::Line<float> (amp.getX() + 22.0f, grille.getY() - 9.0f, amp.getRight() - 22.0f, grille.getY() - 9.0f), 2.6f);
+    amplook::grilleCloth (g, grille);
+    amplook::piping (g, grille.expanded (1.0f), 4.0f, 3.4f);
+
+    // cast badge, top-left of the cloth
+    amplook::badge (g, "ROYAL 30", Fonts::lettering (36.0f), { grille.getX() + 30.0f, grille.getY() + 18.0f });
 
     // --- aside --------------------------------------------------------------------
     const auto aside = getLocalBounds().removeFromRight (asideWidth).toFloat();

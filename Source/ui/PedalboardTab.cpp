@@ -1,4 +1,5 @@
 #include "PedalboardTab.h"
+#include "Bedroom.h"
 #include "PedalCloseUp.h"
 #include "StompLookAndFeel.h"
 #include "../PluginProcessor.h"
@@ -115,7 +116,8 @@ juce::Rectangle<float> PedalboardTab::shelfRect (int index) const
         if (i == index)
         {
             const float rowTopY = 64.0f + (float) row * 150.0f;
-            return { left + x, rowTopY + 112.0f - 96.0f, w, 96.0f };
+            // lifted so the box (with its front wall) stands on the plank's top surface, not in front of it
+            return { left + x, rowTopY + 112.0f - 96.0f - 10.0f, w, 96.0f };
         }
         x += w + 10.0f;
     }
@@ -318,16 +320,10 @@ void PedalboardTab::drawFloor (juce::Graphics& g)
     const auto main = mainArea();
     juce::Graphics::ScopedSaveState s (g);
     g.reduceClipRegion (main.toNearestInt());
-    for (float x = main.getX(), i = 0; x < main.getRight(); x += 181.0f, ++i)
-    {
-        g.setColour ((int) i % 2 == 0 ? juce::Colour (0xff7a5435) : juce::Colour (0xff6f4a2e));
-        g.fillRect (x, main.getY(), 178.0f, main.getHeight());
-        g.setColour (juce::Colour (0xff5a3a22));
-        g.fillRect (x + 178.0f, main.getY(), 3.0f, main.getHeight());
-    }
-    g.setColour (juce::Colours::black.withAlpha (0.05f));
-    for (float y = main.getY(); y < main.getBottom(); y += 11.0f)
-        g.fillRect (main.getX(), y, main.getWidth(), 2.0f);
+    bedroom::carpet (g, main);
+    bedroom::floorStuff (g, main);
+    // a touch brighter than before: a soft overhead lamp over the board, the room still dimmer than the gear
+    bedroom::glow (g, { main.getCentreX(), main.getCentreY() - 40.0f }, main.getWidth() * 0.7f, juce::Colour (0xffd8a48a), 0.10f);
 }
 
 void PedalboardTab::drawRugAndBoard (juce::Graphics& g)
@@ -335,49 +331,9 @@ void PedalboardTab::drawRugAndBoard (juce::Graphics& g)
     juce::Graphics::ScopedSaveState s (g);
     g.addTransform (boardToLocal());
 
-    // --- Rug -----------------------------------------------------------------
-    const auto rug = juce::Rectangle<float> (-90.0f, -104.0f, boardW() + 180.0f, boardH() + 208.0f);
-    juce::DropShadow (juce::Colours::black.withAlpha (0.35f), 24, { 0, 14 }).drawForRectangle (g, rug.toNearestInt());
-    g.setColour (juce::Colour (0xff6b2422));
-    g.fillRoundedRectangle (rug, 6.0f);
-    {
-        juce::Graphics::ScopedSaveState clip (g);
-        g.reduceClipRegion (rug.toNearestInt());
-        g.setColour (juce::Colours::black.withAlpha (0.10f));
-        const float span = rug.getWidth() + rug.getHeight();
-        for (float d = -span; d < span; d += 26.0f)
-        {
-            g.drawLine (rug.getX() + d, rug.getY(), rug.getX() + d + rug.getHeight(), rug.getBottom(), 2.0f);
-            g.drawLine (rug.getX() + d, rug.getBottom(), rug.getX() + d + rug.getHeight(), rug.getY(), 2.0f);
-        }
-    }
-    g.setColour (juce::Colour (0xff3f1514));
-    g.drawRoundedRectangle (rug.reduced (8.0f), 4.0f, 16.0f);
-    g.setColour (juce::Colour (0xffc49a5a));
-    g.drawRoundedRectangle (rug.reduced (17.5f), 3.0f, 3.0f);
-    g.drawRoundedRectangle (rug.reduced (39.0f), 2.0f, 2.0f);
-
-    // --- Board: dark brown wood, horizontal planks -----------------------------
-    const auto board = juce::Rectangle<float> (0.0f, 0.0f, boardW(), boardH());
-    juce::DropShadow (juce::Colours::black.withAlpha (0.6f), 32, { 0, 20 }).drawForRectangle (g, board.toNearestInt());
-    juce::Path shape;
-    shape.addRoundedRectangle (board, 12.0f);
-    {
-        juce::Graphics::ScopedSaveState clip (g);
-        g.reduceClipRegion (shape);
-        g.setColour (juce::Colour (0xff4a3020));
-        g.fillRect (board);
-        g.setColour (juce::Colour (0xff362116));
-        for (float y = 52.0f; y < board.getBottom(); y += 54.0f)
-            g.fillRect (0.0f, y, board.getWidth(), 2.0f);
-        g.setColour (juce::Colours::white.withAlpha (0.025f));
-        for (float x = 0.0f; x < board.getRight(); x += 15.0f)
-            g.fillRect (x, 0.0f, 2.0f, board.getHeight());
-        g.setColour (juce::Colours::white.withAlpha (0.08f));
-        g.fillRect (0.0f, 0.0f, board.getWidth(), 2.0f);
-    }
-    g.setColour (juce::Colour (0xff2b1a0f));
-    g.strokePath (shape, juce::PathStrokeType (3.0f));
+    const auto rug = juce::Rectangle<float> (-70.0f, -60.0f, boardW() + 140.0f, boardH() + 120.0f);
+    bedroom::stripedRug (g, rug);
+    bedroom::plywoodBoard (g, juce::Rectangle<float> (0.0f, 0.0f, boardW(), boardH()));
 }
 
 void PedalboardTab::drawJacks (juce::Graphics& g)
@@ -488,9 +444,7 @@ void PedalboardTab::drawCables (juce::Graphics& g)
                       juce::AffineTransform::translation (0.0f, 2.5f));
         g.setColour (juce::Colour (0xff0b0b0b));
         g.strokePath (p, juce::PathStrokeType (6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-        g.setColour (juce::Colours::white.withAlpha (0.07f));
-        g.strokePath (p, juce::PathStrokeType (1.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded),
-                      juce::AffineTransform::translation (0.0f, -1.2f));
+        bedroom::coils (g, p);   // coiled, worn cable
     }
 }
 
@@ -560,45 +514,22 @@ void PedalboardTab::drawCaption (juce::Graphics& g)
     else if (note.isNotEmpty())
         text = note;
     else
-        text = "Signal flows right to left, bottom row first  " + dot + "  click a pedal for its close-up";
+        return;   // no permanent hint: the note only appears while dragging or to say something happened
 
-    const auto font = Fonts::ui (12.0f);
-    const float w = juce::GlyphArrangement::getStringWidth (font, text) + 24.0f;
-    const auto r = juce::Rectangle<float> (24.0f, mainArea().getBottom() - 20.0f - 32.0f, w, 32.0f);
-    g.setColour (juce::Colour (0xb3140e0a));
-    g.fillRoundedRectangle (r, 8.0f);
-    g.setColour (juce::Colour (0xfff1e7d8));
-    g.setFont (font);
-    g.drawText (text, r, juce::Justification::centred);
+    // Temporary messages on a sticky note, bottom-left corner
+    bedroom::stickyNote (g, { 22.0f, mainArea().getBottom() - 92.0f, 300.0f, 72.0f }, -0.025f, text.replace ("  " + dot + "  ", "\n"));
 }
 
 void PedalboardTab::drawShelf (juce::Graphics& g)
 {
     const auto aside = getLocalBounds().removeFromRight (shelfWidth).toFloat();
-    g.setColour (juce::Colour (0xff495049));
-    g.fillRect (aside);
-    g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.25f), aside.getX(), 0.0f,
-                                             juce::Colours::transparentBlack, aside.getX() + 30.0f, 0.0f, false));
-    g.fillRect (aside.withWidth (30.0f));
-
-    // Header
-    const auto head = juce::Rectangle<float> (aside.getX() + 28.0f, 24.0f, aside.getWidth() - 56.0f, 16.0f);
-    g.setColour (juce::Colour (0xfff1ede5));
-    drawTracked (g, "PEDAL SHELF", Fonts::label (12.0f), 0.12f, head, juce::Justification::left);
-    g.setColour (juce::Colour (0xffd6d2c8));
-    g.setFont (Fonts::ui (12.0f));
-    const int onShelf = model.numOnShelf();
-    g.drawText (juce::String (onShelf) + " of " + juce::String (numPedals) + " on the shelf", head, juce::Justification::right);
+    bedroom::shelfWall (g, aside);
 
     // Planks
     for (int row = 0; row < 5; ++row)
     {
         const auto plank = juce::Rectangle<float> (aside.getX() + 28.0f, 64.0f + (float) row * 150.0f + 112.0f, aside.getWidth() - 56.0f, 14.0f);
-        juce::DropShadow (juce::Colours::black.withAlpha (0.35f), 12, { 0, 10 }).drawForRectangle (g, plank.toNearestInt());
-        juce::ColourGradient grad (juce::Colour (0xffe2bf8a), 0.0f, plank.getY(), juce::Colour (0xffa87b45), 0.0f, plank.getBottom(), false);
-        grad.addColour (0.6, juce::Colour (0xffc4955c));
-        g.setGradientFill (grad);
-        g.fillRoundedRectangle (plank, 2.0f);
+        bedroom::shelfPlank (g, plank, row);
     }
 
     // Pedals still on the shelf (a pedal on the board leaves a plain gap)

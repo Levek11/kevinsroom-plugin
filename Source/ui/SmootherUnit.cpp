@@ -1,6 +1,8 @@
 #include "SmootherUnit.h"
 #include "../PluginProcessor.h"
 #include "../Parameters.h"
+#include "AmpLook.h"
+#include "PedalSurface.h"
 
 namespace stompbox::ui
 {
@@ -54,7 +56,7 @@ void RackKnob::paint (juce::Graphics& g)
 void RackKnob::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float start, float end, juce::Slider&)
 {
     const auto r = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h).reduced (2.0f);
-    const auto c = r.getCentre();
+    auto c = r.getCentre();
     const float rad = juce::jmin (r.getWidth(), r.getHeight()) * 0.5f;
 
     // tick ring
@@ -66,20 +68,62 @@ void RackKnob::Look::drawRotarySlider (juce::Graphics& g, int x, int y, int w, i
         g.drawLine ({ p1, p2 }, i % 5 == 0 ? 1.4f : 0.8f);
     }
 
-    // knob: knurled black aluminium with a satin top
-    const auto body = juce::Rectangle<float> (rad * 1.5f, rad * 1.5f).withCentre (c);
-    g.setColour (juce::Colours::black.withAlpha (0.5f));
-    g.fillEllipse (body.translated (0.0f, 2.5f));
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a3a3f), body.getX(), body.getY(), juce::Colour (0xff121214), body.getRight(), body.getBottom(), false));
+    // the knob has height: shadows and a knurled side at the base, then the top lifted up
+    {
+        const auto base = juce::Rectangle<float> (rad * 1.55f, rad * 1.55f).withCentre (c);
+        const float lift = base.getWidth() * 0.15f;
+        g.setColour (juce::Colours::black.withAlpha (0.28f));
+        g.fillEllipse (base.expanded (2.5f).translated (3.0f, 4.5f));
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.fillEllipse (base.expanded (0.5f).translated (0.6f, 1.2f));
+        juce::Path side;
+        side.addRectangle (base.getX(), c.y - lift, base.getWidth(), lift);
+        side.addEllipse (base);
+        juce::ColourGradient sg (juce::Colour (0xff1d1d20), base.getX(), 0.0f, juce::Colour (0xff050506), base.getRight(), 0.0f, false);
+        sg.addColour (0.25, juce::Colour (0xff47474d));
+        g.setGradientFill (sg);
+        g.fillPath (side);
+        juce::Graphics::ScopedSaveState ss (g);
+        g.reduceClipRegion (side);
+        const float bRad = base.getWidth() * 0.5f;
+        for (int k = 1; k < 24; ++k)
+        {
+            const float th = -juce::MathConstants<float>::halfPi + juce::MathConstants<float>::pi * (float) k / 24.0f;
+            const float xk = c.x + std::sin (th) * bRad;
+            g.setColour (juce::Colours::black.withAlpha (0.45f));
+            g.drawLine (xk, c.y - lift, xk, c.y + std::cos (th) * bRad, 0.9f);
+        }
+        c = c.translated (0.0f, -lift);
+    }
+    const auto body = juce::Rectangle<float> (rad * 1.55f, rad * 1.55f).withCentre (c);
+    const float br = body.getWidth() * 0.5f;
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a4a50), 0.0f, body.getY(), juce::Colour (0xff0c0c0e), 0.0f, body.getBottom(), false));
     g.fillEllipse (body);
-    const auto top = body.reduced (body.getWidth() * 0.12f);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a494f), top.getCentreX(), top.getY(), juce::Colour (0xff1c1c1f), top.getCentreX(), top.getBottom(), false));
-    g.fillEllipse (top);
+    for (int k = 0; k < 36; ++k)
+    {
+        const float ang = juce::MathConstants<float>::twoPi * (float) k / 36.0f;
+        const float lit = 0.5f - 0.5f * std::cos (ang);
+        g.setColour (k % 2 == 0 ? juce::Colours::white.withAlpha (0.05f + 0.12f * lit) : juce::Colours::black.withAlpha (0.3f));
+        g.drawLine ({ c.getPointOnCircumference (br * 0.84f, ang), c.getPointOnCircumference (br * 0.99f, ang) }, 1.0f);
+    }
+    const auto top = body.reduced (br * 0.36f);
+    g.setColour (juce::Colours::black.withAlpha (0.6f));
+    g.fillEllipse (top.expanded (1.0f).translated (0.0f, 0.8f));
+    surface::spunMetal (g, top);
+    g.setColour (juce::Colours::white.withAlpha (0.5f));
+    g.drawEllipse (top.reduced (0.3f), 0.6f);
 
-    // pointer
+    // pointer: rose line on the skirt, engraved line across the cap
     const float a = start + pos * (end - start);
     g.setColour (rose);
-    g.drawLine ({ c.getPointOnCircumference (top.getWidth() * 0.12f, a), c.getPointOnCircumference (top.getWidth() * 0.46f, a) }, 2.4f);
+    g.drawLine ({ c.getPointOnCircumference (br * 0.68f, a), c.getPointOnCircumference (br * 0.97f, a) }, 2.4f);
+    g.setColour (juce::Colour (0xff1c1d20));
+    g.drawLine ({ c.getPointOnCircumference (br * 0.08f, a), c.getPointOnCircumference (br * 0.56f, a) }, 1.6f);
+    // fixed glint
+    const auto glint = juce::Rectangle<float> (br * 0.8f, br * 0.45f).withCentre ({ c.x - br * 0.28f, c.y - br * 0.48f });
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.3f), glint.getCentreX(), glint.getCentreY(),
+                                             juce::Colours::white.withAlpha (0.0f), glint.getRight(), glint.getCentreY(), true));
+    g.fillEllipse (glint);
 }
 
 //==============================================================================
@@ -105,23 +149,34 @@ void RackButton::paint (juce::Graphics& g)
 
 void RackButton::Button::paintButton (juce::Graphics& g, bool over, bool down)
 {
+    // Chrome bezel around a black rubber cap with a backlit lens; it sinks a little when pressed.
     auto r = getLocalBounds().toFloat().reduced (2.0f);
     const bool on = getToggleState();
     g.setColour (juce::Colours::black.withAlpha (0.55f));
-    g.fillRoundedRectangle (r.translated (0.0f, 2.0f), 5.0f);
-    g.setGradientFill (juce::ColourGradient (juce::Colour (down ? 0xff1d1d20 : 0xff38373c), r.getX(), r.getY(),
-                                             juce::Colour (0xff1a1a1d), r.getX(), r.getBottom(), false));
-    g.fillRoundedRectangle (r, 5.0f);
-    if (over) { g.setColour (juce::Colours::white.withAlpha (0.06f)); g.fillRoundedRectangle (r, 5.0f); }
-    // backlit lens
-    const auto lens = juce::Rectangle<float> (r.getWidth() * 0.5f, 5.0f).withCentre ({ r.getCentreX(), r.getCentreY() });
+    g.fillRoundedRectangle (r.translated (0.8f, 2.0f), 6.0f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xffeef0f2), r.getX(), r.getY(), juce::Colour (0xff4c4f55), r.getRight(), r.getBottom(), false));
+    g.fillRoundedRectangle (r, 6.0f);
+    auto capR = r.reduced (3.0f).translated (0.0f, down ? 1.0f : 0.0f);
+    g.setColour (juce::Colours::black);
+    g.fillRoundedRectangle (r.reduced (2.5f), 4.5f);
+    g.setGradientFill (juce::ColourGradient (juce::Colour (down ? 0xff1a1a1d : 0xff3b3b40), capR.getX(), capR.getY(),
+                                             juce::Colour (0xff111113), capR.getX(), capR.getBottom(), false));
+    g.fillRoundedRectangle (capR, 4.0f);
+    g.setColour (juce::Colours::white.withAlpha (down ? 0.04f : 0.14f));
+    g.drawHorizontalLine ((int) capR.getY() + 1, capR.getX() + 4.0f, capR.getRight() - 4.0f);
+    if (over) { g.setColour (juce::Colours::white.withAlpha (0.05f)); g.fillRoundedRectangle (capR, 4.0f); }
+    // lens
+    const auto lens = juce::Rectangle<float> (capR.getWidth() * 0.5f, 5.0f).withCentre (capR.getCentre());
     if (on)
     {
-        g.setColour (lit.withAlpha (0.35f));
-        g.fillRoundedRectangle (lens.expanded (4.0f, 3.0f), 4.0f);
+        g.setColour (lit.withAlpha (0.3f));
+        g.fillRoundedRectangle (lens.expanded (5.0f, 4.0f), 5.0f);
     }
-    g.setColour (on ? lit : juce::Colour (0xff4a474f));
+    g.setGradientFill (juce::ColourGradient (on ? lit.brighter (0.5f) : juce::Colour (0xff4a474f), lens.getX(), lens.getY(),
+                                             on ? lit.darker (0.3f) : juce::Colour (0xff24222a), lens.getX(), lens.getBottom(), false));
     g.fillRoundedRectangle (lens, 2.5f);
+    g.setColour (juce::Colours::white.withAlpha (on ? 0.7f : 0.2f));
+    g.fillRoundedRectangle (lens.withHeight (1.2f).reduced (2.0f, 0.0f).translated (0.0f, 0.6f), 0.6f);
 }
 
 //==============================================================================
@@ -182,39 +237,60 @@ void SmootherUnit::paint (juce::Graphics& g)
 {
     const auto all = getLocalBounds().toFloat();
 
-    // floor shadow
-    g.setColour (juce::Colours::black.withAlpha (0.35f));
-    g.fillEllipse (all.getX() + 30.0f, all.getBottom() - 16.0f, all.getWidth() - 60.0f, 20.0f);
+    // soft shadow on the rug
+    for (int k = 0; k < 5; ++k)
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.09f));
+        g.fillRoundedRectangle (all.getX() + 14.0f + (float) k * 5.0f, all.getBottom() - 22.0f + (float) k, all.getWidth() - 20.0f - (float) k * 10.0f, 26.0f - (float) k * 3.0f, 12.0f);
+    }
 
     auto unit = all.withTrimmedBottom (8.0f);
-
-    // rack ears
-    for (auto ear : { unit.withWidth (30.0f), unit.withLeft (unit.getRight() - 30.0f) })
-    {
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a383e), ear.getX(), ear.getY(), juce::Colour (0xff242227), ear.getRight(), ear.getBottom(), false));
-        g.fillRoundedRectangle (ear, 4.0f);
-        drawScrew (g, { ear.getCentreX(), ear.getY() + 30.0f });
-        drawScrew (g, { ear.getCentreX(), ear.getBottom() - 30.0f });
-    }
-
-    // faceplate: brushed
     auto face = unit.reduced (26.0f, 0.0f);
-    g.setGradientFill (juce::ColourGradient (faceTop, 0.0f, face.getY(), faceBottom, 0.0f, face.getBottom(), false));
-    g.fillRoundedRectangle (face, 5.0f);
+
+    // rack ears: bent steel, a shade darker than the face, with oval mounting slots
+    for (int side = 0; side < 2; ++side)
     {
-        juce::Graphics::ScopedSaveState s (g);
-        g.reduceClipRegion (face.toNearestInt());
-        juce::Random rnd (11);
-        for (float y = face.getY(); y < face.getBottom(); y += 1.0f)
+        auto ear = side == 0 ? unit.withWidth (32.0f) : unit.withLeft (unit.getRight() - 32.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.fillRoundedRectangle (ear.translated (1.0f, 2.0f), 3.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3a3a3f), ear.getX(), ear.getY(), juce::Colour (0xff1a1a1d), ear.getRight(), ear.getBottom(), false));
+        g.fillRoundedRectangle (ear, 3.0f);
+        amplook::drawTexture (g, amplook::brushed (ear.getWidth(), ear.getHeight()), ear);
+        g.setColour (juce::Colours::white.withAlpha (0.18f));
+        g.drawHorizontalLine ((int) ear.getY() + 1, ear.getX() + 3.0f, ear.getRight() - 3.0f);
+        for (float sy : { ear.getY() + 34.0f, ear.getBottom() - 34.0f })
         {
-            g.setColour (juce::Colours::white.withAlpha (0.012f + 0.02f * rnd.nextFloat()));
-            g.drawHorizontalLine ((int) y, face.getX(), face.getRight());
+            const auto slot = juce::Rectangle<float> (18.0f, 11.0f).withCentre ({ ear.getCentreX(), sy });
+            g.setColour (juce::Colour (0xff050506));
+            g.fillRoundedRectangle (slot, 5.5f);
+            g.setColour (juce::Colours::white.withAlpha (0.15f));
+            g.drawHorizontalLine ((int) slot.getBottom(), slot.getX() + 4.0f, slot.getRight() - 4.0f);
+            amplook::screw (g, { slot.getCentreX() + (side == 0 ? -2.0f : 2.0f), sy }, 4.2f, juce::Colour (0xffb6b8bc));
         }
     }
-    g.setColour (juce::Colours::white.withAlpha (0.08f));
-    g.drawHorizontalLine ((int) face.getY() + 1, face.getX() + 4.0f, face.getRight() - 4.0f);
-    g.setColour (juce::Colours::black.withAlpha (0.6f));
-    g.drawRoundedRectangle (face, 5.0f, 1.0f);
+
+    // faceplate: brushed graphite aluminium with a soft light band, bevelled edge
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.6f));
+        g.fillRoundedRectangle (face.expanded (1.0f).translated (0.0f, 1.5f), 5.0f);
+        juce::Graphics::ScopedSaveState s (g);
+        juce::Path fp; fp.addRoundedRectangle (face, 4.0f);
+        g.reduceClipRegion (fp);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff36353a), 0.0f, face.getY(), juce::Colour (0xff1f1e22), 0.0f, face.getBottom(), false));
+        g.fillRect (face);
+        amplook::drawTexture (g, amplook::brushed (face.getWidth(), face.getHeight()), face);
+        juce::ColourGradient band (juce::Colours::white.withAlpha (0.0f), face.getX() + face.getWidth() * 0.05f, 0.0f,
+                                   juce::Colours::white.withAlpha (0.0f), face.getX() + face.getWidth() * 0.5f, 0.0f, false);
+        band.addColour (0.5, juce::Colours::white.withAlpha (0.07f));
+        g.setGradientFill (band);
+        g.fillRect (face);
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.0f), 0.0f, face.getCentreY(), juce::Colours::black.withAlpha (0.25f), 0.0f, face.getBottom(), false));
+        g.fillRect (face);
+        g.setColour (juce::Colours::white.withAlpha (0.22f));
+        g.drawHorizontalLine ((int) face.getY() + 1, face.getX() + 3.0f, face.getRight() - 3.0f);
+        g.setColour (juce::Colours::black.withAlpha (0.5f));
+        g.drawHorizontalLine ((int) face.getBottom() - 1, face.getX() + 3.0f, face.getRight() - 3.0f);
+    }
 
     // wordmark
     g.setColour (juce::Colour (0xfff1ecf3));
@@ -223,16 +299,31 @@ void SmootherUnit::paint (juce::Graphics& g)
     drawTracked (g, "RESONANCE SUPPRESSOR", Fonts::label (8.5f), 0.14f, { 51.0f, 64.0f, 160.0f, 14.0f }, juce::Justification::centredLeft);
     g.setColour (legend.withAlpha (0.55f));
     g.setFont (Fonts::ui (10.5f));
-    g.drawFittedText ("Tames harsh, ringing frequencies as they happen. After the cab, zero latency.",
+    g.drawFittedText ("A dynamic EQ that suppresses harsh resonant frequencies.",
                       juce::Rectangle<int> (51, 88, 150, 46), juce::Justification::topLeft, 3);
 
-    // display window
+    // display window: a recessed bezel, lit edge along the bottom where the light catches the lip
     const auto d = displayBounds();
-    g.setColour (juce::Colours::black.withAlpha (0.7f));
-    g.fillRoundedRectangle (d.expanded (5.0f), 7.0f);
-    g.setColour (juce::Colour (0xff3e3c42));
-    g.drawRoundedRectangle (d.expanded (5.0f), 7.0f, 1.2f);
+    g.setColour (juce::Colours::white.withAlpha (0.14f));
+    g.fillRoundedRectangle (d.expanded (6.0f).translated (0.0f, 1.0f), 7.0f);
+    g.setColour (juce::Colour (0xff050506));
+    g.fillRoundedRectangle (d.expanded (6.0f), 7.0f);
     paintDisplay (g, d);
+    {
+        // glass: an inner shadow from the top lip and a faint diagonal reflection
+        juce::Graphics::ScopedSaveState s (g);
+        g.reduceClipRegion (d.toNearestInt());
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.55f), 0.0f, d.getY(), juce::Colours::black.withAlpha (0.0f), 0.0f, d.getY() + 14.0f, false));
+        g.fillRect (d.withHeight (14.0f));
+        juce::Path refl;
+        refl.startNewSubPath (d.getX() + d.getWidth() * 0.08f, d.getY());
+        refl.lineTo (d.getX() + d.getWidth() * 0.34f, d.getY());
+        refl.lineTo (d.getX() + d.getWidth() * 0.12f, d.getBottom());
+        refl.lineTo (d.getX() - d.getWidth() * 0.14f, d.getBottom());
+        refl.closeSubPath();
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.07f), d.getX(), d.getY(), juce::Colours::white.withAlpha (0.0f), d.getX() + d.getWidth() * 0.2f, d.getBottom(), false));
+        g.fillPath (refl);
+    }
 }
 
 void SmootherUnit::paintDisplay (juce::Graphics& g, juce::Rectangle<float> d)
@@ -241,6 +332,10 @@ void SmootherUnit::paintDisplay (juce::Graphics& g, juce::Rectangle<float> d)
     g.reduceClipRegion (d.toNearestInt());
     g.setGradientFill (juce::ColourGradient (juce::Colour (0xff0e0d11), 0.0f, d.getY(), juce::Colour (0xff070709), 0.0f, d.getBottom(), false));
     g.fillRect (d);
+
+    // a narrow gutter on the right for the cut scale (dB)
+    const auto screen = d;
+    d = d.withTrimmedRight (40.0f);
 
     auto& st = processor.apvts;
     const bool on = st.getRawParameterValue (params::smootherOn)->load() > 0.5f;
@@ -271,18 +366,44 @@ void SmootherUnit::paintDisplay (juce::Graphics& g, juce::Rectangle<float> d)
         return;
     }
 
-    // spectrum: -96 .. -12 dB
+    // Both meters share 60 columns in the hi-fi / Winamp style: the incoming spectrum in quiet grey
+    // rising from the floor, and the cuts in full colour hanging from the top.
     auto yOfDb = [&] (float db) { return juce::jmap (juce::jlimit (-96.0f, -12.0f, db), -96.0f, -12.0f, plotBottom, plotTop); };
-    juce::Path spec;
-    spec.startNewSubPath (d.getX(), plotBottom);
-    for (int k = 0; k < dsp::Smoother::meterPoints; ++k)
-        spec.lineTo (xOf (dsp::Smoother::meterPointHz (k)), yOfDb (spectrum[(size_t) k] + 4.5f * (float) std::log2 (dsp::Smoother::meterPointHz (k) / 1000.0)));
-    spec.lineTo (d.getRight(), plotBottom);
-    spec.closeSubPath();
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0x40cfc8d2), 0.0f, plotTop, juce::Colour (0x10cfc8d2), 0.0f, plotBottom, false));
-    g.fillPath (spec);
-    g.setColour (juce::Colour (0x90cfc8d2));
-    g.strokePath (spec, juce::PathStrokeType (1.1f));
+    const int bars = 60;
+    const float bw = d.getWidth() / (float) bars;
+    const float seg = 3.0f, pitch = 4.0f;
+    auto hzAt = [&] (float x) { return fMin * std::pow (fMax / fMin, (double) ((x - d.getX()) / d.getWidth())); };
+
+    // spectrum (grey)
+    for (int bIdx = 0; bIdx < bars; ++bIdx)
+    {
+        float db = -120.0f;
+        for (int k = 0; k < dsp::Smoother::meterPoints; ++k)
+        {
+            const float x = xOf (dsp::Smoother::meterPointHz (k));
+            if (x >= d.getX() + bIdx * bw && x < d.getX() + (bIdx + 1) * bw)
+                db = std::max (db, spectrum[(size_t) k] + 4.5f * (float) std::log2 (dsp::Smoother::meterPointHz (k) / 1000.0));
+        }
+        if (db < -110.0f)   // no meter point fell in this narrow column: borrow the nearest
+        {
+            const double hz = hzAt (d.getX() + (bIdx + 0.5f) * bw);
+            int best = 0; double bestD = 1e9;
+            for (int k = 0; k < dsp::Smoother::meterPoints; ++k)
+            {
+                const double dd = std::abs (std::log (dsp::Smoother::meterPointHz (k) / hz));
+                if (dd < bestD) { bestD = dd; best = k; }
+            }
+            db = spectrum[(size_t) best] + 4.5f * (float) std::log2 (hz / 1000.0);
+        }
+        if (db < -110.0f) continue;
+        const float top = yOfDb (db);
+        const float x0 = d.getX() + bIdx * bw + 1.0f, w = bw - 2.0f;
+        g.setColour (juce::Colour (0xff6f6d75).withAlpha (0.75f));
+        for (float y = plotBottom - seg; y > top; y -= pitch)
+            g.fillRect (x0, y, w, seg);
+        g.setColour (juce::Colour (0xffa9a6ae));   // peak cap
+        g.fillRect (x0, top - 5.0f, w, 1.5f);
+    }
 
     // focus range: shade what's outside it
     g.setColour (juce::Colours::black.withAlpha (0.55f));
@@ -292,33 +413,57 @@ void SmootherUnit::paintDisplay (juce::Graphics& g, juce::Rectangle<float> d)
     g.drawVerticalLine ((int) xOf (lo), d.getY(), d.getBottom() - 16.0f);
     g.drawVerticalLine ((int) xOf (hi), d.getY(), d.getBottom() - 16.0f);
 
-    // the cuts, hanging from the top: 0 .. 20 dB over the upper ~60% of the plot
+    // the cuts (full colour), hanging from the top: 0 .. 20 dB over the upper ~65% of the plot.
+    // Green for gentle cuts, yellow past 7 dB, red past 13 dB.
     const auto& sm = processor.getSmoother();
-    const float cutScale = (plotBottom - plotTop) * 0.6f / 20.0f;
-    juce::Path cut;
-    cut.startNewSubPath (d.getX(), plotTop);
-    const int steps = 180;
-    float deepest = 0.0f;
-    for (int i = 0; i <= steps; ++i)
+    const float cutSpan = (plotBottom - plotTop) * 0.65f;
+
+    // cut scale on the right: faint guides across the plot, numbers in the gutter
+    for (int db = 0; db <= 20; db += 5)
     {
-        const double hz = fMin * std::pow (fMax / fMin, (double) i / steps);
-        const float db = sm.getNumBands() > 0
-            ? (float) -dsp::Smoother::responseDb (hz, cuts.data(), sm.getNumBands(), sm.getQ(), sm.getSampleRate()) : 0.0f;
-        deepest = std::max (deepest, db);
-        cut.lineTo (xOf (hz), plotTop + juce::jmax (0.0f, db) * cutScale);
+        const float y = plotTop + (float) db / 20.0f * cutSpan + 1.5f;
+        g.setColour (juce::Colours::white.withAlpha (db == 0 ? 0.1f : 0.05f));
+        g.drawHorizontalLine ((int) y, d.getX(), d.getRight());
+        const auto tick = db < 7 ? juce::Colour (0xff36d24a) : db < 13 ? juce::Colour (0xffe8d23a) : juce::Colour (0xffe8463a);
+        g.setColour (tick.withAlpha (0.9f));
+        g.fillRect (d.getRight() + 3.0f, y - 0.75f, 5.0f, 1.5f);
+        g.setColour (juce::Colours::white.withAlpha (0.55f));
+        g.setFont (Fonts::ui (9.0f));
+        g.drawText (db == 0 ? juce::String ("0") : "-" + juce::String (db),
+                    juce::Rectangle<float> (d.getRight() + 9.0f, y - 6.0f, screen.getRight() - d.getRight() - 12.0f, 12.0f), juce::Justification::centredLeft);
     }
-    cut.lineTo (d.getRight(), plotTop);
-    cut.closeSubPath();
-    g.setGradientFill (juce::ColourGradient (rose.withAlpha (0.65f), 0.0f, plotTop, rose.withAlpha (0.25f), 0.0f, plotTop + 20.0f * cutScale, false));
-    g.fillPath (cut);
-    g.setColour (rose);
-    g.strokePath (cut, juce::PathStrokeType (1.3f));
+    g.setColour (juce::Colours::white.withAlpha (0.35f));
+    g.setFont (Fonts::ui (8.0f));
+    g.drawText ("dB", juce::Rectangle<float> (d.getRight() + 9.0f, plotTop + cutSpan + 12.0f, 28.0f, 10.0f), juce::Justification::centredLeft);
+    float deepest = 0.0f;
+    if (sm.getNumBands() > 0)
+        for (int bIdx = 0; bIdx < bars; ++bIdx)
+        {
+            float db = 0.0f;
+            for (float f : { 0.15f, 0.5f, 0.85f })
+                db = std::max (db, (float) -dsp::Smoother::responseDb (hzAt (d.getX() + (bIdx + f) * bw), cuts.data(), sm.getNumBands(), sm.getQ(), sm.getSampleRate()));
+            deepest = std::max (deepest, db);
+            if (db < 1.0f) continue;
+            const float depth = juce::jmin (1.0f, db / 20.0f) * cutSpan;
+            const float x0 = d.getX() + bIdx * bw + 1.0f, w = bw - 2.0f;
+            for (float y = plotTop; y + seg <= plotTop + juce::jmax (seg, depth); y += pitch)
+            {
+                const float cutDb = (y - plotTop + seg) / cutSpan * 20.0f;
+                const auto c = cutDb < 7.0f ? juce::Colour (0xff36d24a) : cutDb < 13.0f ? juce::Colour (0xffe8d23a) : juce::Colour (0xffe8463a);
+                g.setColour (juce::Colours::black.withAlpha (0.6f));   // keep the grey from showing through
+                g.fillRect (x0 - 0.5f, y - 0.5f, w + 1.0f, seg + 1.0f);
+                g.setColour (c);
+                g.fillRect (x0, y, w, seg);
+            }
+            g.setColour (juce::Colour (0xfff2eef4));   // tip cap at the depth of the cut
+            g.fillRect (x0, plotTop + juce::jmax (seg, depth) + 2.0f, w, 1.5f);
+        }
 
     // readouts
     g.setFont (Fonts::ui (10.0f, true));
-    g.setColour (on ? rose : juce::Colours::white.withAlpha (0.35f));
-    g.drawText (on ? ("-" + juce::String (deepest, 1) + " dB") : juce::String ("OFF"),
-                juce::Rectangle<float> (d.getRight() - 78.0f, d.getY() + 6.0f, 70.0f, 14.0f), juce::Justification::centredRight);
+    g.setColour (on ? juce::Colour (0xfff2eef4) : juce::Colours::white.withAlpha (0.35f));
+    g.drawText (on ? ("MAX CUT  -" + juce::String (deepest, 1) + " dB") : juce::String ("OFF"),
+                juce::Rectangle<float> (d.getRight() - 128.0f, plotBottom - 16.0f, 120.0f, 14.0f), juce::Justification::centredRight);
     if (st.getRawParameterValue (params::smootherDelta)->load() > 0.5f && on)
     {
         g.setColour (juce::Colour (0xffffb648));

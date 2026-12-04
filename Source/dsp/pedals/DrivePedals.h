@@ -92,8 +92,7 @@ class GoldenHour final : public DrivePedal
 public:
     GoldenHour()
         : iVolume (control ("goldenHour", "volume")), iDrive (control ("goldenHour", "drive")),
-          iGain (control ("goldenHour", "gain")), iTone (control ("goldenHour", "tone")),
-          iHiCut (control ("goldenHour", "hicut"))
+          iGain (control ("goldenHour", "gain")), iTone (control ("goldenHour", "tone"))
     {
     }
 
@@ -109,7 +108,7 @@ protected:
     void setControls (const float* v) noexcept override
     {
         const bool highGain = v[iGain] < 0.5f;     // toggle up = HI
-        hiCut = v[iHiCut] < 0.5f;                  // toggle up = ON
+        hiCut = false;                             // the Hi-Cut switch was removed
         const float key = v[iDrive] + (highGain ? 10.0f : 0.0f) + (hiCut ? 100.0f : 0.0f) + v[iTone] * 1000.0f;
         if (key != lastKey)
         {
@@ -148,7 +147,7 @@ protected:
 private:
     struct State { OnePole inHp, gainHp, gainLp, toneLp, hiCutLp, outLp; };
     std::array<State, 2> st;
-    const int iVolume, iDrive, iGain, iTone, iHiCut;
+    const int iVolume, iDrive, iGain, iTone;
     double rate = 192000.0, gain = 4.0, toneGain = 1.0, volume = 1.0;
     bool hiCut = false;
     float lastKey = -1.0f;

@@ -4,6 +4,10 @@ A Logic Pro (AU) guitar plugin: a virtual pedalboard into two identical Royal 30
 amps (an AC30 Top Boost style circuit model), one per stereo side, each into a
 cab IR. Built for worship guitar, built in the cloud.
 
+Inside the plugin window it's branded **Kevin's Room**. Logic and macOS still
+see it as StompBox (same component file, same AU codes), so existing projects
+and settings carry over unchanged.
+
 ## Build status
 
 | Step | What | Status |
@@ -14,7 +18,27 @@ cab IR. Built for worship guitar, built in the cloud.
 | 3 | Overdrives: Blue Highway, Scotland, Nutrient | Done |
 | 4 + 6 | Compressors, tuner and EQ: Pacific 76, Silver 76, Fresh Squeeze, True Tone, Sculptor | Done |
 | 5 | Time Machine, Open Sky | Done |
-| 7 | Suppressor, Para Tone | **In this build** |
+| 7 | Suppressor, Para Tone | Done |
+| 8 | Kevin's Room look; Smoother gets its own tab | **In this build** |
+
+## Kevin's Room (8)
+
+A late-night 90s/2000s bedroom look, kept calm so the gear stays the focus:
+
+- **Pedals** in brushed, slightly worn paint with real box depth, knobs with
+  height, nickel stomp switches and mini toggles that tilt, all lit from the
+  top-left. Pedal names are up to 10% larger where they fit.
+- **Pedalboard tab**: the board on a striped rug, the pedal shelf as stained
+  wood planks.
+- **Amp / Cab tab**: the Royal 30 in tolex with a brushed-gold plate, diamond
+  grille cloth and cream chickenhead knobs, on an acoustic-foam wall.
+- **Smoother tab**: the rack unit on its own, larger. Its screen shows the
+  incoming sound as grey hi-fi bars and the cuts in full colour, hanging from
+  the top (green to 7 dB, yellow to 13 dB, red beyond), 60 bars, with a dB
+  scale for the cut on the right.
+- Fairy lights along the top, a disposable-camera date stamp in the corner.
+- Type: a bold handwriting face for names and headings, JetBrains Mono for
+  small text.
 
 ## The pedalboard (2a)
 
@@ -30,7 +54,7 @@ cab IR. Built for worship guitar, built in the cloud.
 
 ## Smoother (after the cab)
 
-A zero-latency resonance suppressor on the Amp/Cab tab, after the cab, in the
+A zero-latency resonance suppressor on its own Smoother tab, after the cab, in the
 spirit of soothe2 / Velour. It finds harsh, ringing frequencies as they happen
 and turns down only those, only while they're there.
 
@@ -104,7 +128,7 @@ machine; the screen and the close-up labels follow it.
   diodes clipping asymmetrically, active Tone, Level. Oversampled.
 - **Golden Hour** (Morning Glory V4): Bluesbreaker-family gain stage into
   soft symmetrical diode clipping; Gain switch (up = more gain and low end),
-  Hi-Cut switch, high-headroom Volume. Oversampled.
+  high-headroom Volume. Oversampled. (The Hi-Cut switch was removed in 8.)
 - **Afterglow** (HALO): stereo modulated dual echo, always in the HALO rhythm
   (dotted eighth left, quarter right) and always synced to Logic's tempo
   (incl. tempo changes). Tape-like repeats; TONE makes them darker or brighter
@@ -173,4 +197,4 @@ Source/ui/               look and feel, Amp/Cab tab, Pedalboard tab, close-up
 Tests/DspTest.cpp        headless checks, run in CI
 ```
 
-The Goldman and Archivo Black fonts are bundled under the SIL Open Font License (`assets/fonts`).
+Two fonts are bundled under the SIL Open Font License (`assets/fonts`): Kevins Room Hand Bold, an emboldened derivative of Covered By Your Grace by Kimberly Geswein, and JetBrains Mono.

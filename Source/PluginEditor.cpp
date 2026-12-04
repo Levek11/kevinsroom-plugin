@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "ui/Bedroom.h"
 
 namespace stompbox::ui
 {
@@ -9,7 +10,7 @@ void TabButton::paintButton (juce::Graphics& g, bool over, bool)
     auto r = getLocalBounds().toFloat();
     const bool on = getToggleState();
     g.setColour (on ? colours::text : over ? colours::textSoft : colours::muted);
-    g.setFont (Fonts::ui (14.0f, true));
+    g.setFont (Fonts::ui (16.8f, true));   // 20% larger
     g.drawText (getButtonText(), r.withTrimmedBottom (2.0f), juce::Justification::centred);
     if (on)
     {
@@ -33,15 +34,16 @@ void SegmentButton::paintButton (juce::Graphics& g, bool over, bool)
 }
 
 //==============================================================================
-MainView::MainView (StompBoxProcessor& p) : processor (p), pedalboard (p), ampCab (p)
+MainView::MainView (StompBoxProcessor& p) : processor (p), pedalboard (p), ampCab (p), smoother (p)
 {
-    for (auto* b : { (juce::Button*) &pedalboardTab, (juce::Button*) &ampTab })
+    for (auto* b : { (juce::Button*) &pedalboardTab, (juce::Button*) &ampTab, (juce::Button*) &smootherTab })
     {
         b->setRadioGroupId (1);
         addAndMakeVisible (b);
     }
     pedalboardTab.onClick = [this] { showTab (0); };
     ampTab.onClick = [this] { showTab (1); };
+    smootherTab.onClick = [this] { showTab (2); };
 
     liveButton.setTooltip ("Live: lighter on CPU so small buffers play without crackles. Bounces always render in Studio quality.");
     studioButton.setTooltip ("Studio: full quality. Remembered for every StompBox instance.");
@@ -63,6 +65,7 @@ MainView::MainView (StompBoxProcessor& p) : processor (p), pedalboard (p), ampCa
 
     addChildComponent (pedalboard);
     addChildComponent (ampCab);
+    addChildComponent (smoother);
     showTab (0);
 }
 
@@ -87,13 +90,23 @@ void MainView::setBoardSize (int size)
 
 void MainView::showTab (int index)
 {
+    currentTab = index;
     pedalboardTab.setToggleState (index == 0, juce::dontSendNotification);
     ampTab.setToggleState (index == 1, juce::dontSendNotification);
+    smootherTab.setToggleState (index == 2, juce::dontSendNotification);
     pedalboard.setVisible (index == 0);
     ampCab.setVisible (index == 1);
+    smoother.setVisible (index == 2);
     for (auto& b : sizeButtons) b.setVisible (index == 0);
     updateBoardSizeButtons();
     repaint();
+}
+
+void MainView::paintOverChildren (juce::Graphics& g)
+{
+    // Disposable-camera date stamp, bottom-right of the room (left of the shelf/aside where there is one)
+    const float right = (float) (currentTab == 2 ? getWidth() : getWidth() - 360) - 18.0f;
+    stompbox::ui::bedroom::dateStamp (g, { right, (float) getHeight() - 8.0f }, "'03 12 04");
 }
 
 void MainView::updateQualityButtons()
@@ -108,10 +121,12 @@ void MainView::resized()
     auto r = getLocalBounds();
     auto header = r.removeFromTop (headerHeight);
 
-    auto tabs = header.withTrimmedLeft (24 + 150 + 32);
-    pedalboardTab.setBounds (tabs.removeFromLeft (96));
+    auto tabs = header.withTrimmedLeft (24 + 236 + 20);   // room for the taped-up wordmark
+    pedalboardTab.setBounds (tabs.removeFromLeft (116));
     tabs.removeFromLeft (16);
-    ampTab.setBounds (tabs.removeFromLeft (90));
+    ampTab.setBounds (tabs.removeFromLeft (108));
+    tabs.removeFromLeft (16);
+    smootherTab.setBounds (tabs.removeFromLeft (108));
 
     auto seg = header.removeFromRight (24 + 136).withTrimmedRight (24).withSizeKeepingCentre (136, 36).reduced (3);
     liveButton.setBounds (seg.removeFromLeft (seg.getWidth() / 2));
@@ -124,6 +139,7 @@ void MainView::resized()
 
     pedalboard.setBounds (r);
     ampCab.setBounds (r);
+    smoother.setBounds (r);
 }
 
 void MainView::paint (juce::Graphics& g)
@@ -133,17 +149,7 @@ void MainView::paint (juce::Graphics& g)
     g.setColour (colours::headerLine);
     g.fillRect (header.removeFromBottom (1.0f));
 
-    // Wordmark: STOMP in the rug colour, BOX in cream. Goldman Bold, slight tracking.
-    const auto font = Fonts::wordmark (22.0f);
-    const float tracking = 0.12f;
-    auto area = juce::Rectangle<float> (24.0f, 0.0f, 160.0f, (float) headerHeight);
-    float stompWidth = 0.0f;
-    for (auto ch : juce::String ("STOMP"))
-        stompWidth += juce::GlyphArrangement::getStringWidth (font, juce::String::charToString (ch)) + tracking * font.getHeight();
-    g.setColour (colours::accent);
-    drawTracked (g, "STOMP", font, tracking, area, juce::Justification::left);
-    g.setColour (colours::text);
-    drawTracked (g, "BOX", font, tracking, area.withTrimmedLeft (stompWidth), juce::Justification::left);
+    bedroom::tapeWordmark (g, juce::Rectangle<float> (14.0f, 0.0f, 240.0f, (float) headerHeight));
 
     // Segment tracks
     auto track = [&] (juce::Component& first, juce::Component& last)
