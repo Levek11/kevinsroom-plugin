@@ -76,6 +76,7 @@ void Engine::prepare (double sampleRate, int maximumBlockSize)
     osStudio.initProcessing ((size_t) maximumBlockSize);
 
     cab.prepare ({ sampleRate, (juce::uint32) maximumBlockSize, 2 });
+    smoother.prepare (sampleRate, maximumBlockSize);
     for (auto& p : pedals)
         if (p != nullptr) p->prepare (sampleRate, maximumBlockSize);
 
@@ -91,6 +92,7 @@ void Engine::reset()
     osStudio.reset();
     amp.reset();
     cab.reset();
+    smoother.reset();
     for (auto& p : pedals)
         if (p != nullptr) p->reset();
     inputEnv[0] = inputEnv[1] = 0.0f;
@@ -184,6 +186,9 @@ void Engine::process (juce::AudioBuffer<float>& buffer, int numInputChannels, bo
         active = block.getSubsetChannelBlock (0, 2);
     }
     cab.process (active);
+
+    // Smoother: zero-latency resonance suppression on the finished tone
+    smoother.process (buffer.getArrayOfWritePointers(), procChannels, numSamples);
 
     // Output level
     outputGain.setTargetValue (juce::Decibels::decibelsToGain (outputDb.load()));

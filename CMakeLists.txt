@@ -71,6 +71,7 @@ target_sources(StompBox PRIVATE
     Source/PluginEditor.cpp
     Source/ui/StompLookAndFeel.cpp
     Source/ui/AmpCabTab.cpp
+    Source/ui/SmootherUnit.cpp
     Source/ui/PedalPainter.cpp
     Source/ui/PedalboardTab.cpp
     Source/ui/PedalCloseUp.cpp)

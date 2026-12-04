@@ -4,6 +4,7 @@
 #include <atomic>
 #include "Royal30.h"
 #include "CabIR.h"
+#include "Smoother.h"
 #include "pedals/Pedal.h"
 #include "board/BoardModel.h"
 
@@ -12,7 +13,7 @@ namespace stompbox
 
 /** The full StompBox signal chain:
     input jack (mono) -> pedals in board order -> [oversampled] Royal 30 x2
-    -> cab IR (L and R) -> output level.
+    -> cab IR (L and R) -> Smoother -> output level.
 
     The input jack is mono: a stereo input is folded to the side that carries
     the guitar (or averaged if both do). The chain stays mono until it reaches
@@ -33,6 +34,10 @@ public:
 
     void setAmpSettings (const dsp::Royal30Settings& s) noexcept { amp.setSettings (s); }
     void setOutputDb (float db) noexcept { outputDb.store (db); }
+    /** Audio thread (called from processBlock). */
+    void setSmootherSettings (const dsp::SmootherSettings& s) noexcept { smoother.setSettings (s); }
+    /** For the Smoother display (atomics, any thread). */
+    const dsp::Smoother& getSmoother() const noexcept { return smoother; }
     void setQuality (Quality q) noexcept { quality.store ((int) q); }
     Quality getQuality() const noexcept { return (Quality) quality.load(); }
 
@@ -64,6 +69,7 @@ private:
     juce::dsp::Oversampling<float> osLive, osStudio;
     dsp::Royal30 amp;
     CabIR cab;
+    dsp::Smoother smoother;
 
     std::atomic<int> quality { (int) Quality::studio };
     int activeQuality = -1;

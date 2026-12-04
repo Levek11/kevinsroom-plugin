@@ -28,6 +28,24 @@ cab IR. Built for worship guitar, built in the cloud.
 - Everything is saved with the Logic project. Pedals pass audio through
   unchanged until their sound arrives (step noted in each close-up).
 
+## Smoother (after the cab)
+
+A zero-latency resonance suppressor on the Amp/Cab tab, after the cab, in the
+spirit of soothe2 / Velour. It finds harsh, ringing frequencies as they happen
+and turns down only those, only while they're there.
+
+- Panel: POWER, DEPTH (max cut, 0-20 dB), SHARPNESS (broad harsh regions ..
+  single ringing tones), FOCUS LOW / HIGH (the range it works on), DELTA (hear
+  only what's removed). The display shows the live spectrum, the focus range
+  and the cuts in rose.
+- Fixed inside (Velour's defaults): Selectivity 4.0, attack 4 ms, release
+  60 ms, mix 100%.
+- How it stays at zero latency: detection runs on the side (an FFT and
+  Velour's detail-vs-baseline analysis); the audio goes through 45
+  minimum-phase peaking filters (six per octave, 100 Hz-16 kHz) that follow
+  it. A sudden resonance is caught within ~25 ms. Stereo-linked. Off by
+  default.
+
 ## Suppressor and Para Tone (7)
 
 - **Suppressor** (EHX Silencer): inline noise gate. THRESH fully left = always

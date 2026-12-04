@@ -350,9 +350,10 @@ AmpCabTab::AmpCabTab (StompBoxProcessor& p)
       cut    (p.apvts, "ampCut",    "CUT"),
       master (p.apvts, "ampMaster", "MASTER"),
       cabCard (p),
-      outputCard (p.apvts)
+      outputCard (p.apvts),
+      smoother (p)
 {
-    for (auto* c : std::initializer_list<juce::Component*> { &channel, &volume, &treble, &bass, &cut, &master, &cabCard, &outputCard })
+    for (auto* c : std::initializer_list<juce::Component*> { &channel, &volume, &treble, &bass, &cut, &master, &cabCard, &outputCard, &smoother })
         addAndMakeVisible (c);
     cabCard.onHeightChanged = [this] { resized(); };
 }
@@ -360,7 +361,8 @@ AmpCabTab::AmpCabTab (StompBoxProcessor& p)
 juce::Rectangle<float> AmpCabTab::ampBounds() const
 {
     const auto main = getLocalBounds().withTrimmedRight (asideWidth).toFloat();
-    return juce::Rectangle<float> (680.0f, 430.0f).withCentre ({ main.getCentreX(), main.getCentreY() - 24.0f });
+    // The amp stands at the back; the Smoother unit sits on the floor in front of it.
+    return juce::Rectangle<float> (680.0f, 350.0f).withCentre ({ main.getCentreX(), main.getY() + 212.0f });
 }
 
 juce::Rectangle<float> AmpCabTab::controlPanelBounds() const
@@ -389,6 +391,10 @@ void AmpCabTab::resized()
     cabCard.setBounds (aside.removeFromTop (cabCard.preferredHeight()));
     aside.removeFromTop (16);
     outputCard.setBounds (aside.removeFromTop (102));
+
+    const auto main = getLocalBounds().withTrimmedRight (asideWidth);
+    smoother.setBounds (juce::Rectangle<int> (SmootherUnit::preferredWidth, SmootherUnit::preferredHeight)
+                            .withCentre ({ main.getCentreX(), (int) ampBounds().getBottom() + 214 }));
 }
 
 void AmpCabTab::paint (juce::Graphics& g)
@@ -396,7 +402,7 @@ void AmpCabTab::paint (juce::Graphics& g)
     const auto main = getLocalBounds().withTrimmedRight (asideWidth).toFloat();
 
     // --- Room: wall over a wooden floor ---------------------------------------
-    const float floorY = main.getY() + main.getHeight() * 0.64f;
+    const float floorY = ampBounds().getBottom() + 2.0f;   // the amp stands on the floor
     g.setColour (juce::Colour (0xff495049));
     g.fillRect (main.withBottom (floorY));
     for (float x = main.getX(), i = 0; x < main.getRight(); x += 180.0f, ++i)
@@ -491,7 +497,7 @@ void AmpCabTab::paint (juce::Graphics& g)
         const juce::String text = "Two identical amps, one per side (L and R)  " + dot + "  controls are linked";
         const auto font = Fonts::ui (13.0f);
         const float w = juce::GlyphArrangement::getStringWidth (font, text) + 70.0f;
-        auto pill = juce::Rectangle<float> (w, 34.0f).withCentre ({ main.getCentreX(), amp.getBottom() + 46.0f });
+        auto pill = juce::Rectangle<float> (w, 30.0f).withCentre ({ main.getCentreX(), amp.getBottom() + 40.0f });
         g.setColour (juce::Colour (0xbf140e0a));
         g.fillRoundedRectangle (pill, 17.0f);
         auto inner = pill.reduced (16.0f, 0.0f);

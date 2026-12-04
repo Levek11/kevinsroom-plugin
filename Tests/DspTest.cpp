@@ -10,6 +10,7 @@
 #include "dsp/ToneStack.h"
 #include "BoardTests.h"
 #include "PedalTests.h"
+#include "SmootherTests.h"
 #include "dsp/pedals/OpenSky.h"
 #include "dsp/pedals/TimeMachine.h"
 
@@ -358,6 +359,7 @@ int main (int argc, char** argv)
     }
 
     //==========================================================================
+    smoothertests::run (check);
     boardtests::run ([] (bool ok, const juce::String& what) { check (ok, what); });
     pedaltests::run ([] (bool ok, const juce::String& what) { check (ok, what); });
 

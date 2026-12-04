@@ -88,6 +88,8 @@ public:
         const juce::ScopedLock sl (boardLock);
         return board;
     }
+    const stompbox::dsp::Smoother& getSmoother() const noexcept { return engine.getSmoother(); }
+
     int getBoardVersion() const noexcept { return boardVersion.load(); }
 
     /** Any thread: live pedal readings (tuner, gain reduction) for the UI. */
@@ -106,6 +108,8 @@ private:
     std::atomic<float>* pCut = nullptr;
     std::atomic<float>* pMaster = nullptr;
     std::atomic<float>* pOutput = nullptr;
+    std::atomic<float>* pSmootherOn = nullptr, * pSmootherDepth = nullptr, * pSmootherSharpness = nullptr,
+                      * pSmootherLow = nullptr, * pSmootherHigh = nullptr, * pSmootherDelta = nullptr;
 
     mutable juce::CriticalSection irLock;
     std::array<stompbox::IRData, 2> irs;

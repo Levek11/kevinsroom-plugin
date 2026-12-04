@@ -16,6 +16,12 @@ StompBoxProcessor::StompBoxProcessor()
     pCut     = apvts.getRawParameterValue (params::cut);
     pMaster  = apvts.getRawParameterValue (params::master);
     pOutput  = apvts.getRawParameterValue (params::output);
+    pSmootherOn        = apvts.getRawParameterValue (params::smootherOn);
+    pSmootherDepth     = apvts.getRawParameterValue (params::smootherDepth);
+    pSmootherSharpness = apvts.getRawParameterValue (params::smootherSharpness);
+    pSmootherLow       = apvts.getRawParameterValue (params::smootherFocusLow);
+    pSmootherHigh      = apvts.getRawParameterValue (params::smootherFocusHigh);
+    pSmootherDelta     = apvts.getRawParameterValue (params::smootherDelta);
 
     engine.setBoard (board);
 
@@ -64,6 +70,15 @@ void StompBoxProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     s.master = pMaster->load();
     engine.setAmpSettings (s);
     engine.setOutputDb (pOutput->load());
+
+    dsp::SmootherSettings sm;
+    sm.on = pSmootherOn->load() > 0.5f;
+    sm.depthDb = pSmootherDepth->load();
+    sm.sharpness = pSmootherSharpness->load();
+    sm.focusLowHz = pSmootherLow->load();
+    sm.focusHighHz = std::max (pSmootherHigh->load(), sm.focusLowHz * 1.2f);
+    sm.delta = pSmootherDelta->load() > 0.5f;
+    engine.setSmootherSettings (sm);
 
     double bpm = 120.0;
     if (auto* ph = getPlayHead())
