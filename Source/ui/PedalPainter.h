@@ -64,8 +64,13 @@ struct PedalPainter
         int liveCount = 0;             // 0 = none (shelf, drag): draw the static look
     };
 
+    /** Draws a pedal. Finished pedals are cached as images (per pedal, a few recent looks), so a
+        repaint only re-renders a pedal whose state or look actually changed. */
     static void draw (juce::Graphics&, const board::PedalDef&, const board::BoardModel::PedalState&,
                       juce::Rectangle<float> bounds, const Look&);
+    /** Draws without the cache (used to fill it). */
+    static void drawDirect (juce::Graphics&, const board::PedalDef&, const board::BoardModel::PedalState&,
+                            juce::Rectangle<float> bounds, const Look&, int layer = 0);
 
     /** Transform from pedal design space to the given bounds. */
     static juce::AffineTransform transformFor (const board::PedalDef&, juce::Rectangle<float> bounds);

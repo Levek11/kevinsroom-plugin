@@ -240,6 +240,15 @@ void SmootherUnit::timerCallback()
 
 void SmootherUnit::paint (juce::Graphics& g)
 {
+    // The chassis never moves, so it's cached; only the screen is drawn fresh (30 times a second).
+    chassis.draw (g, getLocalBounds(), {}, [this] (juce::Graphics& cg) { paintChassis (cg); });
+    const auto d = displayBounds();
+    paintDisplay (g, d);
+    paintGlass (g, d);
+}
+
+void SmootherUnit::paintChassis (juce::Graphics& g)
+{
     const auto all = getLocalBounds().toFloat();
 
     // soft shadow on the rug
@@ -313,7 +322,10 @@ void SmootherUnit::paint (juce::Graphics& g)
     g.fillRoundedRectangle (d.expanded (6.0f).translated (0.0f, 1.0f), 7.0f);
     g.setColour (juce::Colour (0xff050506));
     g.fillRoundedRectangle (d.expanded (6.0f), 7.0f);
-    paintDisplay (g, d);
+}
+
+void SmootherUnit::paintGlass (juce::Graphics& g, juce::Rectangle<float> d)
+{
     {
         // glass: an inner shadow from the top lip and a faint diagonal reflection
         juce::Graphics::ScopedSaveState s (g);

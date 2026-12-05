@@ -156,8 +156,47 @@ inline const juce::Image& wear (const juce::String& name, float w, float h, int 
 
 /** Conic "spun aluminium" disc: bright streaks where the light catches the turning marks.
     `rotation` turns the whole disc with its knob (radians, clockwise). */
+inline void spunMetalDisc (juce::Graphics& g, juce::Rectangle<float> r);
+
+/** The spun cap. Its light/dark sheen is the room light, so it doesn't turn with the knob and is
+    cached per size; only the small machining marks are drawn turned. */
 inline void spunMetal (juce::Graphics& g, juce::Rectangle<float> r, float rotation = 0.0f)
 {
+    const auto c = r.getCentre();
+    const float rad = r.getWidth() * 0.5f;
+    {
+        static std::map<int, juce::Image> discs;   // message thread only
+        const float dpr = g.getInternalContext().getPhysicalPixelScaleFactor();
+        const int D = juce::jlimit (4, 1024, juce::roundToInt (r.getWidth() * dpr));
+        auto& img = discs[D];
+        if (! img.isValid())
+        {
+            if (discs.size() > 64) { discs.clear(); }
+            auto& fresh = discs[D];
+            fresh = juce::Image (juce::Image::ARGB, D, D, true);
+            juce::Graphics dg (fresh);
+            spunMetalDisc (dg, juce::Rectangle<float> (0.0f, 0.0f, (float) D, (float) D));
+        }
+        juce::Graphics::ScopedSaveState ss (g);
+        g.setOpacity (1.0f);   // images take the current colour's alpha otherwise
+        g.setImageResamplingQuality (juce::Graphics::mediumResamplingQuality);
+        g.drawImage (discs[D], r);
+    }
+    // a few small machining marks: they ride round with the knob, so turning it is visible on the cap too
+    static const float marks[][3] = { { 0.4f, 0.55f, 0.32f }, { 2.3f, 0.72f, 0.22f }, { 3.6f, 0.38f, 0.28f }, { 5.1f, 0.8f, 0.18f } };
+    for (const auto& m : marks)
+    {
+        const float a0 = m[0] + rotation, rr = rad * m[1];
+        juce::Path arc;
+        arc.addCentredArc (c.x, c.y, rr, rr, 0.0f, a0, a0 + m[2], true);
+        g.setColour (juce::Colours::black.withAlpha (0.16f));
+        g.strokePath (arc, juce::PathStrokeType (juce::jmax (0.15f, rad * 0.03f)));
+    }
+}
+
+inline void spunMetalDisc (juce::Graphics& g, juce::Rectangle<float> r)
+{
+    const float rotation = 0.0f;
     const auto c = r.getCentre();
     const float rad = r.getWidth() * 0.5f;
     const int steps = 48;
@@ -182,16 +221,7 @@ inline void spunMetal (juce::Graphics& g, juce::Rectangle<float> r, float rotati
         g.setColour (juce::Colours::black.withAlpha (0.06f));
         g.drawEllipse (juce::Rectangle<float> (rad * 2 * k, rad * 2 * k).withCentre (c), juce::jmax (0.15f, rad * 0.02f));
     }
-    // a few small machining marks: they ride round with the knob, so turning it is visible on the cap too
-    static const float marks[][3] = { { 0.4f, 0.55f, 0.32f }, { 2.3f, 0.72f, 0.22f }, { 3.6f, 0.38f, 0.28f }, { 5.1f, 0.8f, 0.18f } };
-    for (const auto& m : marks)
-    {
-        const float a0 = m[0] + rotation, rr = rad * m[1];
-        juce::Path arc;
-        arc.addCentredArc (c.x, c.y, rr, rr, 0.0f, a0, a0 + m[2], true);
-        g.setColour (juce::Colours::black.withAlpha (0.16f));
-        g.strokePath (arc, juce::PathStrokeType (juce::jmax (0.15f, rad * 0.03f)));
-    }
+    juce::ignoreUnused (rotation);
 }
 
 } // namespace stompbox::ui::surface

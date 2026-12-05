@@ -1,4 +1,5 @@
 #pragma once
+#include "PaintCache.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -112,6 +113,8 @@ public:
 private:
     juce::Rectangle<float> ampBounds() const;
     juce::Rectangle<float> controlPanelBounds() const;
+    void paintRoom (juce::Graphics&);
+    PaintCache cache;
 
     StompBoxProcessor& processor;
 

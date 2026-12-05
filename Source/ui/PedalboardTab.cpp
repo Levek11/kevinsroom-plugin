@@ -13,6 +13,7 @@ static const juce::String dot = juce::String::charToString ((juce::juce_wchar) 0
 
 PedalboardTab::PedalboardTab (StompBoxProcessor& p) : processor (p)
 {
+    setOpaque (true);
     refreshModel();
     startTimerHz (30);
 }
@@ -297,10 +298,33 @@ void PedalboardTab::mouseUp (const juce::MouseEvent& e)
 }
 
 //==============================================================================
+void PedalboardTab::drawBackground (juce::Graphics& g)
+{
+    // The room, rug, board, shelf wall and planks never change while you play, so they're
+    // rendered once into an image (per size / board size / screen scale) and just copied after.
+    const float dpr = g.getInternalContext().getPhysicalPixelScaleFactor();
+    const auto key = juce::String (getWidth()) + "x" + juce::String (getHeight()) + "/" + juce::String ((int) model.getSize())
+                   + "@" + juce::String (dpr, 3);
+    if (key != backgroundKey || ! background.isValid())
+    {
+        background = juce::Image (juce::Image::RGB, juce::jmax (1, juce::roundToInt (getWidth() * dpr)),
+                                  juce::jmax (1, juce::roundToInt (getHeight() * dpr)), true);
+        juce::Graphics bg (background);
+        bg.addTransform (juce::AffineTransform::scale (dpr));
+        drawFloor (bg);
+        drawRugAndBoard (bg);
+        drawShelfFurniture (bg);
+        backgroundKey = key;
+    }
+    juce::Graphics::ScopedSaveState ss (g);
+    g.setOpacity (1.0f);
+    g.setImageResamplingQuality (juce::Graphics::lowResamplingQuality);
+    g.drawImageTransformed (background, juce::AffineTransform::scale (1.0f / dpr));
+}
+
 void PedalboardTab::paint (juce::Graphics& g)
 {
-    drawFloor (g);
-    drawRugAndBoard (g);
+    drawBackground (g);
 
     // Pedals on the board
     for (int i = 0; i < numPedals; ++i)
@@ -528,19 +552,20 @@ void PedalboardTab::drawCaption (juce::Graphics& g)
     bedroom::stickyNote (g, { 22.0f, mainArea().getBottom() - 92.0f, 300.0f, 72.0f }, -0.025f, text.replace ("  " + dot + "  ", "\n"));
 }
 
-void PedalboardTab::drawShelf (juce::Graphics& g)
+void PedalboardTab::drawShelfFurniture (juce::Graphics& g)
 {
     const auto aside = getLocalBounds().removeFromRight (shelfWidth).toFloat();
     bedroom::shelfWall (g, aside);
-
-    // Planks
     for (int row = 0; row < 5; ++row)
     {
         const auto plank = juce::Rectangle<float> (aside.getX() + 28.0f, 64.0f + (float) row * 150.0f + 112.0f, aside.getWidth() - 56.0f, 14.0f);
         bedroom::shelfPlank (g, plank, row);
     }
+}
 
-    // Pedals still on the shelf (a pedal on the board leaves a plain gap)
+void PedalboardTab::drawShelf (juce::Graphics& g)
+{
+    // Pedals still on the shelf (the wall and planks are in the cached background) (a pedal on the board leaves a plain gap)
     for (int i = 0; i < numPedals; ++i)
     {
         const bool beingDraggedFromShelf = drag.index == i && ! drag.fromBoard;

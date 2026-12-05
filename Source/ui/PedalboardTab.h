@@ -65,6 +65,10 @@ private:
     void drawJacks (juce::Graphics&);
     void drawDropTargets (juce::Graphics&);
     void drawShelf (juce::Graphics&);
+    void drawShelfFurniture (juce::Graphics&);
+    void drawBackground (juce::Graphics&);
+    juce::Image background;      // cached room + rug + board + shelf furniture
+    juce::String backgroundKey;
     void drawGhost (juce::Graphics&);
     void drawCaption (juce::Graphics&);
 

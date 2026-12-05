@@ -5,6 +5,7 @@
 
 #include "SmootherUnit.h"
 #include "Bedroom.h"
+#include "PaintCache.h"
 
 namespace stompbox::ui
 {
@@ -12,7 +13,7 @@ namespace stompbox::ui
 class SmootherTab : public juce::Component
 {
 public:
-    explicit SmootherTab (StompBoxProcessor& p) : unit (p) { addAndMakeVisible (unit); }
+    explicit SmootherTab (StompBoxProcessor& p) : unit (p) { setOpaque (true); addAndMakeVisible (unit); }
 
     static constexpr float scale = 1.62f;
 
@@ -28,11 +29,12 @@ public:
     {
         // One surface, the fairy lights along the top, nothing else: the unit is the focus.
         const auto all = getLocalBounds().toFloat();
-        bedroom::minimalRoom (g, all);
+        cache.draw (g, getLocalBounds(), {}, [&] (juce::Graphics& cg) { bedroom::minimalRoom (cg, all); });
     }
 
 private:
     SmootherUnit unit;
+    PaintCache cache;
 };
 
 } // namespace stompbox::ui

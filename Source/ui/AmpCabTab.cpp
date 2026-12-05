@@ -359,6 +359,7 @@ AmpCabTab::AmpCabTab (StompBoxProcessor& p)
       cabCard (p),
       outputCard (p.apvts)
 {
+    setOpaque (true);
     for (auto* c : std::initializer_list<juce::Component*> { &channel, &volume, &treble, &bass, &cut, &master, &cabCard, &outputCard })
         addAndMakeVisible (c);
     cabCard.onHeightChanged = [this] { resized(); };
@@ -399,6 +400,12 @@ void AmpCabTab::resized()
 }
 
 void AmpCabTab::paint (juce::Graphics& g)
+{
+    // Nothing painted here moves (the knobs and switch are their own components), so it's cached.
+    cache.draw (g, getLocalBounds(), {}, [this] (juce::Graphics& cg) { paintRoom (cg); });
+}
+
+void AmpCabTab::paintRoom (juce::Graphics& g)
 {
     const auto main = getLocalBounds().withTrimmedRight (asideWidth).toFloat();
 

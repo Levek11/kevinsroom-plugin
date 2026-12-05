@@ -1,3 +1,5 @@
+#include <map>
+#include <algorithm>
 #include <cstring>
 #include "PedalPainter.h"
 #include "board/Machines.h"
@@ -767,9 +769,114 @@ static float nameSizeFor (const PedalDef& def, float tracking)
 }
 
 //==============================================================================
+namespace
+{
+    /** Everything that can change how a pedal looks, flattened for comparison. */
+    std::vector<float> lookKey (const BoardModel::PedalState& st, const PedalPainter::Look& look, float w, float scale)
+    {
+        std::vector<float> k;
+        k.reserve (st.values.size() + 20);
+        k.push_back (w); k.push_back (scale);
+        k.push_back (st.on ? 1.0f : 0.0f); k.push_back (st.onB ? 1.0f : 0.0f);
+        for (float v : st.values) k.push_back (v);
+        k.push_back (look.hover ? 1.0f : 0.0f);
+        k.push_back ((float) look.footswitchHover); k.push_back ((float) look.footswitchPressed);
+        k.push_back (look.footswitchPressed >= 0 ? look.pressAmount : 0.0f);
+        k.push_back (look.showCategory ? 1.0f : 0.0f); k.push_back (look.showLabels ? 1.0f : 0.0f);
+        k.push_back ((float) look.activeControl);
+        k.push_back ((float) look.liveCount);
+        for (int i = 0; i < look.liveCount; ++i) k.push_back (look.live[(size_t) i]);
+        return k;
+    }
+
+    struct CachedPedal { std::vector<float> key; juce::Image image; juce::uint32 lastUsed = 0; };
+    std::map<const PedalDef*, std::vector<CachedPedal>>& pedalCache()
+    {
+        static std::map<const PedalDef*, std::vector<CachedPedal>> c;   // message thread only
+        return c;
+    }
+    std::map<const PedalDef*, std::map<juce::String, juce::Image>>& bodyCache()
+    {
+        static std::map<const PedalDef*, std::map<juce::String, juce::Image>> c;   // message thread only
+        return c;
+    }
+    constexpr float cachePadL = 34.0f, cachePadT = 30.0f, cachePadR = 44.0f, cachePadB = 52.0f;   // room for shadows (design units)
+}
+
 void PedalPainter::draw (juce::Graphics& g, const PedalDef& def, const BoardModel::PedalState& st,
                          juce::Rectangle<float> bounds, const Look& look)
 {
+    if (bounds.getWidth() < 1.0f) return;
+    const float dpr = g.getInternalContext().getPhysicalPixelScaleFactor();
+    const float s = bounds.getWidth() / def.width();            // design units -> component pixels
+    const float px = s * dpr;                                    // design units -> device pixels
+    if (px <= 0.0f || px > 12.0f) { drawDirect (g, def, st, bounds, look, 0); return; }
+
+    auto key = lookKey (st, look, bounds.getWidth(), dpr);
+    auto& entries = pedalCache()[&def];
+    static juce::uint32 clock = 0;
+    ++clock;
+
+    const CachedPedal* hit = nullptr;
+    for (auto& e : entries)
+        if (e.key == key) { e.lastUsed = clock; hit = &e; break; }
+
+    if (hit == nullptr)
+    {
+        const int W = juce::roundToInt ((def.width() + cachePadL + cachePadR) * px);
+        const int H = juce::roundToInt ((PedalDef::height + cachePadT + cachePadB) * px);
+        auto local = look; local.alpha = 1.0f;
+        const auto inner = juce::Rectangle<float> (cachePadL * s, cachePadT * s, bounds.getWidth(), bounds.getHeight());
+
+        // The body (box, paint, wear, name) doesn't depend on any setting, so it's rendered once per
+        // size and reused; only the moving parts are drawn on top. Keeps knob turning smooth in close-ups.
+        auto& bodies = bodyCache()[&def];
+        const auto bodyKey = juce::String (bounds.getWidth(), 2) + "@" + juce::String (dpr, 3) + (look.showCategory ? "c" : "");
+        auto& bodyImg = bodies[bodyKey];
+        if (! bodyImg.isValid())
+        {
+            if (bodies.size() > 4) { bodies.clear(); }
+            auto& fresh = bodyCache()[&def][bodyKey];
+            fresh = juce::Image (juce::Image::ARGB, juce::jmax (1, W), juce::jmax (1, H), true);
+            juce::Graphics bg (fresh);
+            bg.addTransform (juce::AffineTransform::scale (dpr));
+            drawDirect (bg, def, st, inner, local, 1);
+        }
+        const auto& bodyImage = bodyCache()[&def][bodyKey];
+
+        juce::Image img (juce::Image::ARGB, juce::jmax (1, W), juce::jmax (1, H), true);
+        {
+            juce::Graphics ig (img);
+            ig.setOpacity (1.0f);
+            ig.drawImageAt (bodyImage, 0, 0);
+            ig.addTransform (juce::AffineTransform::scale (dpr));
+            drawDirect (ig, def, st, inner, local, 2);
+        }
+        const size_t maxEntries = (size_t) W * (size_t) H > 1200000 ? 2 : 6;   // close-ups are big: keep fewer
+        while (entries.size() >= maxEntries)
+        {
+            auto oldest = std::min_element (entries.begin(), entries.end(), [] (auto& a, auto& b) { return a.lastUsed < b.lastUsed; });
+            entries.erase (oldest);
+        }
+        entries.push_back ({ std::move (key), img, clock });
+        hit = &entries.back();
+    }
+
+    // Snap to the device-pixel grid so the cached image lands 1:1 (no resampling blur).
+    const float ox = std::round ((bounds.getX() - cachePadL * s) * dpr) / dpr;
+    const float oy = std::round ((bounds.getY() - cachePadT * s) * dpr) / dpr;
+    juce::Graphics::ScopedSaveState ss (g);
+    g.setOpacity (look.alpha);
+    g.setImageResamplingQuality (juce::Graphics::lowResamplingQuality);
+    g.drawImageTransformed (hit->image, juce::AffineTransform::scale (1.0f / dpr).translated (ox, oy));
+}
+
+void PedalPainter::drawDirect (juce::Graphics& g, const PedalDef& def, const BoardModel::PedalState& st,
+                               juce::Rectangle<float> bounds, const Look& look, int layer)
+{
+    // layer 0 = everything; 1 = the body only (box, finish, name, category: never changes);
+    // 2 = the moving parts only (screen, controls, LEDs, footswitches, hover).
+    const bool drawBody = layer != 2, drawLive = layer != 1;
     juce::Graphics::ScopedSaveState save (g);
     g.addTransform (transformFor (def, bounds));
     if (look.alpha < 1.0f)
@@ -780,6 +887,8 @@ void PedalPainter::draw (juce::Graphics& g, const PedalDef& def, const BoardMode
     const auto bodyColour = col (def.body).withMultipliedSaturation (std::strcmp (def.id, "goldenHour") == 0 ? 0.835f : 0.78f).withMultipliedBrightness (0.96f);   // a little less toy-like
     const auto text = col (def.text);
 
+    if (drawBody)
+    {
     // Shadow, enclosure, finish
     // A real box: seen from slightly above and in front, so the front wall shows below the face.
     const float depth = 11.0f;
@@ -844,6 +953,10 @@ void PedalPainter::draw (juce::Graphics& g, const PedalDef& def, const BoardMode
     g.setColour (juce::Colours::black.withAlpha (0.45f));
     g.drawLine (9.0f, h + 0.2f, w - 9.0f, h + 0.2f, 0.8f);
 
+    }
+
+    if (drawLive)
+    {
     drawDecor (g, def, st, look);
 
     // Controls
@@ -878,6 +991,10 @@ void PedalPainter::draw (juce::Graphics& g, const PedalDef& def, const BoardMode
         }
     }
 
+    }
+
+    if (drawBody)
+    {
     // Name: 10% larger than designed, or as large as fits between the controls above and the LED below
     {
         const float tracking = def.slots == 2 ? 0.08f : 0.05f;
@@ -885,21 +1002,23 @@ void PedalPainter::draw (juce::Graphics& g, const PedalDef& def, const BoardMode
         drawLettering (g, def.name, Fonts::lettering (size), tracking, text, def.nameY, w);
     }
 
+    }
+
     // LED(s), footswitch(es), category
-    for (int f = 0; f < def.footswitches; ++f)
+    for (int f = 0; f < (drawLive ? def.footswitches : 0); ++f)
     {
         const auto fs = footswitchCentre (def, f);
         drawLed (g, { fs.x, ledY }, f == 0 ? st.on : st.onB);
         drawFootswitch (g, fs, footswitchRadius, look.footswitchHover == f, look.footswitchPressed == f ? look.pressAmount : 0.0f);
     }
-    if (look.showCategory)
+    if (look.showCategory && drawBody)
     {
         g.setColour (text.withAlpha (0.8f));
         drawTracked (g, def.category, Fonts::label (8.5f), 0.16f, { 0.0f, categoryY - 5.0f, w, 10.0f }, juce::Justification::centred);
     }
 
     // "Click to open" hover
-    if (look.hover)
+    if (look.hover && drawLive)
     {
         g.setColour (juce::Colours::white.withAlpha (0.05f));
         g.fillRoundedRectangle (body, 10.0f);
