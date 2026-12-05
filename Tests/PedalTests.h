@@ -992,7 +992,7 @@ void run (Check&& check)
             board::BoardModel b;
             b.place (board::indexOf ("hotRod"), 9);
             b.place (board::indexOf ("goldenHour"), 8);
-            if (withAfterglow) b.place (board::indexOf ("afterglow"), 7);
+            if (withAfterglow) { b.place (board::indexOf ("afterglow"), 7); b.setOn (board::indexOf ("afterglow"), true); }
             b.setOn (board::indexOf ("hotRod"), drivesOn);
             b.setOn (board::indexOf ("goldenHour"), drivesOn);
             Engine e; e.prepare (48000.0, 256); e.setBoard (b); e.setTempo (120.0);

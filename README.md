@@ -199,4 +199,4 @@ Source/ui/               look and feel, Amp/Cab tab, Pedalboard tab, close-up
 Tests/DspTest.cpp        headless checks, run in CI
 ```
 
-Two fonts are bundled under the SIL Open Font License (`assets/fonts`): Kevins Room Hand Bold, an emboldened derivative of Covered By Your Grace by Kimberly Geswein, and JetBrains Mono.
+Three fonts are bundled under the SIL Open Font License (`assets/fonts`): Covered By Your Grace by Kimberly Geswein, plus Kevins Room Hand Bold (an emboldened derivative of it), and JetBrains Mono.

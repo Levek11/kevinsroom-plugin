@@ -167,7 +167,7 @@ inline void spunMetal (juce::Graphics& g, juce::Rectangle<float> r, float rotati
         const float a0 = juce::MathConstants<float>::twoPi * (float) i / (float) steps;
         const float a1 = juce::MathConstants<float>::twoPi * (float) (i + 1) / (float) steps + 0.01f;
         const float am = (a0 + a1) * 0.5f;
-        const float v = std::pow (0.5f + 0.5f * std::cos (2.0f * (am - rotation + 0.75f)), 1.6f);
+        const float v = std::pow (0.5f + 0.5f * std::cos (2.0f * (am + 0.75f)), 1.6f);   // the sheen is the room light: it stays put while the knob turns
         juce::Path wedge;
         wedge.startNewSubPath (c);
         wedge.lineTo (c.x + std::cos (a0) * rad, c.y + std::sin (a0) * rad);

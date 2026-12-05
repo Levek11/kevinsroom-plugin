@@ -22,6 +22,14 @@ static juce::Typeface::Ptr monoFace()
 juce::Font Fonts::wordmark (float height)  { return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.3f)); }
 juce::Font Fonts::lettering (float height) { return juce::Font (juce::FontOptions (hand()).withHeight (height * 1.35f)); }
 
+static juce::Typeface::Ptr handRegularFace()
+{
+    static auto t = juce::Typeface::createSystemTypefaceFor (StompBoxAssets::CoveredByYourGraceRegular_ttf, StompBoxAssets::CoveredByYourGraceRegular_ttfSize);
+    return t;
+}
+
+juce::Font Fonts::handRegular (float height) { return juce::Font (juce::FontOptions (handRegularFace()).withHeight (height * 1.4f)); }
+
 juce::Font Fonts::mono (float height) { return juce::Font (juce::FontOptions (monoFace()).withHeight (height * 0.98f)); }
 
 // Text 14 px and up is a heading (handwriting); below that it's body text (mono).
@@ -109,13 +117,13 @@ void StompLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
 void StompLookAndFeel::drawLinearSlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float, float,
                                          juce::Slider::SliderStyle, juce::Slider& s)
 {
-    const auto track = juce::Rectangle<float> ((float) x, y + h * 0.5f - 2.0f, (float) w, 4.0f);
+    const auto track = juce::Rectangle<float> ((float) x, y + h * 0.5f - 2.5f, (float) w, 5.0f);
     g.setColour (colours::segmentOn);
-    g.fillRoundedRectangle (track, 2.0f);
+    g.fillRoundedRectangle (track, 2.5f);
     g.setColour (colours::accent);
-    g.fillRoundedRectangle (track.withRight (pos), 2.0f);
+    g.fillRoundedRectangle (track.withRight (pos), 2.5f);
 
-    const float t = s.isMouseOverOrDragging() ? 16.0f : 14.0f;
+    const float t = s.isMouseOverOrDragging() ? 20.0f : 17.5f;
     g.setColour (colours::text);
     g.fillEllipse (juce::Rectangle<float> (t, t).withCentre ({ pos, track.getCentreY() }));
 }
@@ -128,14 +136,14 @@ void StompLookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b,
     if (down) c = c.brighter (0.15f);
     else if (over) c = c.brighter (0.08f);
     g.setColour (c);
-    g.fillRoundedRectangle (r, 8.0f);
+    g.fillRoundedRectangle (r, 10.0f);
     g.setColour (colours::controlLine);
-    g.drawRoundedRectangle (r, 8.0f, 1.0f);
+    g.drawRoundedRectangle (r, 10.0f, 1.0f);
 }
 
 void StompLookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool)
 {
-    g.setFont (Fonts::ui (13.0f));
+    g.setFont (Fonts::mono (16.0f));   // sidebar buttons (Load IR / Clear), 25% larger
     g.setColour (b.findColour (juce::TextButton::textColourOffId).withMultipliedAlpha (b.isEnabled() ? 1.0f : 0.4f));
     g.drawText (b.getButtonText(), b.getLocalBounds(), juce::Justification::centred);
 }

@@ -299,13 +299,13 @@ void SmootherUnit::paint (juce::Graphics& g)
 
     // wordmark
     g.setColour (juce::Colour (0xfff1ecf3));
-    drawTracked (g, "SMOOTHER", Fonts::wordmark (22.0f), 0.16f, { 50.0f, 34.0f, 150.0f, 30.0f }, juce::Justification::centredLeft);
+    drawTracked (g, "SMOOTHER", Fonts::wordmark (25.5f), 0.09f, { 50.0f, 30.0f, 160.0f, 34.0f }, juce::Justification::centredLeft);
     g.setColour (rose);
-    drawTracked (g, "RESONANCE SUPPRESSOR", Fonts::label (8.5f), 0.14f, { 51.0f, 64.0f, 160.0f, 14.0f }, juce::Justification::centredLeft);
-    g.setColour (legend.withAlpha (0.55f));
-    g.setFont (Fonts::ui (10.5f));
+    drawTracked (g, "RESONANCE SUPPRESSOR", Fonts::label (9.0f), 0.12f, { 51.0f, 64.0f, 160.0f, 14.0f }, juce::Justification::centredLeft);
+    g.setColour (legend.withAlpha (0.75f));
+    g.setFont (Fonts::mono (12.5f));
     g.drawFittedText ("A dynamic EQ that suppresses harsh resonant frequencies.",
-                      juce::Rectangle<int> (51, 88, 150, 46), juce::Justification::topLeft, 3);
+                      juce::Rectangle<int> (51, 84, 152, 62), juce::Justification::topLeft, 4, 1.0f);
 
     // display window: a recessed bezel, lit edge along the bottom where the light catches the lip
     const auto d = displayBounds();

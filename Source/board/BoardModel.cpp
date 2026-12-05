@@ -6,8 +6,8 @@
 namespace stompbox::board
 {
 
-/** Pedals arrive on the board switched on, except the tuner (it mutes while on). */
-static bool startsOn (int index) { return std::strcmp (catalog()[(size_t) index].id, "trueTone") != 0; }
+// Every pedal arrives on the board switched off; you stomp it on when you want it.
+static bool startsOn (int) { return false; }
 
 BoardModel::BoardModel()
 {

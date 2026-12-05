@@ -261,8 +261,10 @@ inline void fairyLights (juce::Graphics& g, float x0, float x1, float y, float s
         if (l == 0) wire.startNewSubPath (a, y);
         wire.quadraticTo ((a + b) * 0.5f, y + sag * 2.0f, b, y);
     }
-    g.setColour (juce::Colour (0xff2a2622));
-    g.strokePath (wire, juce::PathStrokeType (1.2f));
+    g.setColour (juce::Colour (0xff0e0c0d));
+    g.strokePath (wire, juce::PathStrokeType (1.4f));
+    g.setColour (juce::Colour (0xfff0d8b0).withAlpha (0.18f));   // the lit wire, so it reads on any wall
+    g.strokePath (wire, juce::PathStrokeType (0.6f), juce::AffineTransform::translation (0.0f, -0.6f));
     for (int l = 0; l < loops; ++l)
         for (int k = 0; k < bulbsPerLoop; ++k)
         {
@@ -270,7 +272,7 @@ inline void fairyLights (juce::Graphics& g, float x0, float x1, float y, float s
             const float a = x0 + loopW * l;
             const float x = a + loopW * t;
             const float yy = y + sag * 4.0f * t * (1.0f - t);
-            glow (g, { x, yy + 3.0f }, 26.0f, warm, 0.22f);
+            glow (g, { x, yy + 3.0f }, 20.0f, warm, 0.2f);
             g.setColour (juce::Colour (0xfffff1d6));
             g.fillEllipse (x - 2.6f, yy + 0.5f, 5.2f, 6.5f);
         }
@@ -325,7 +327,7 @@ inline void wall (juce::Graphics& g, juce::Rectangle<float> r, const Flyer* flye
         flyer (g, { r.getX() + f.x, r.getY() + f.y, f.w, f.h }, f.a, f.band, f.sub,
                juce::Colour (f.paper), juce::Colour (f.ink), juce::Colour (f.accent), f.style, 40 + i * 13);
     }
-    if (! tidy()) fairyLights (g, r.getX() - 10.0f, r.getRight() + 10.0f, r.getY() + 10.0f, 18.0f, 7, 4);
+    if (! tidy()) fairyLights (g, r.getX() - 10.0f, r.getRight() + 10.0f, r.getY() + 10.0f, 18.0f, 7, juce::jmax (1, juce::roundToInt (r.getWidth() / 275.0f)));   // same loop size on every tab
 }
 
 
@@ -445,7 +447,7 @@ inline void minimalRoom (juce::Graphics& g, juce::Rectangle<float> all, Wall w =
         g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.42f), all.getX(), all.getY(),
                                                  juce::Colours::black.withAlpha (0.68f), all.getX(), all.getBottom(), false));
         g.fillRect (all);
-        if (! tidy()) fairyLights (g, all.getX() - 10.0f, all.getRight() + 10.0f, all.getY() + 10.0f, 18.0f, 7, 4);
+        if (! tidy()) fairyLights (g, all.getX() - 10.0f, all.getRight() + 10.0f, all.getY() + 10.0f, 18.0f, 7, juce::jmax (1, juce::roundToInt (all.getWidth() / 275.0f)));   // same loop size on every tab
     }
     else
         wall (g, all, nullptr, 0, {});

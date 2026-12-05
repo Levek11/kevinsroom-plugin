@@ -34,7 +34,8 @@ struct Fonts
     static juce::Font ui (float height, bool bold = false);
     static juce::Font label (float height);   // small caps-style panel labels
     static juce::Font lettering (float height); // pedal names, headings and the ROYAL 30 badge (handwriting)
-    static juce::Font mono (float height);      // JetBrains Mono at any size (header buttons)
+    static juce::Font mono (float height);
+    static juce::Font handRegular (float height);   // the handwriting face without the added weight (tabs)      // JetBrains Mono at any size (header buttons)
 };
 
 /** Draws text with extra letter spacing (tracking as a fraction of font height). */
@@ -56,7 +57,7 @@ public:
 
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool over, bool down) override;
     void drawButtonText (juce::Graphics&, juce::TextButton&, bool over, bool down) override;
-    juce::Font getTextButtonFont (juce::TextButton&, int) override { return Fonts::ui (13.0f, true); }
+    juce::Font getTextButtonFont (juce::TextButton&, int) override { return Fonts::mono (16.0f); }
 
     void drawTooltip (juce::Graphics&, const juce::String&, int w, int h) override;
 };

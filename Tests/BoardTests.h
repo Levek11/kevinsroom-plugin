@@ -114,7 +114,11 @@ void run (Check&& check)
     // Shelf return
     b.returnToShelf (idx ("hotRod"));
     check (b.pedal (idx ("hotRod")).slot == -1 && b.pedal (idx ("hotRod")).values[1] == catalog()[(size_t) idx ("hotRod")].controls[1].defaultValue
-           && b.pedal (idx ("hotRod")).on, "back on the shelf, a pedal returns to its default settings");
+           && ! b.pedal (idx ("hotRod")).on, "back on the shelf, a pedal returns to its default settings (off)");
+    {
+        BoardModel f; f.place (idx ("hotRod"), 0);
+        check (! f.pedal (idx ("hotRod")).on && ! f.pedal (idx ("hotRod")).onB, "a pedal dragged onto the board arrives switched off");
+    }
 }
 
 } // namespace boardtests

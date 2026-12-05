@@ -347,19 +347,24 @@ inline void chickenhead (juce::Graphics& g, juce::Point<float> c, float r, float
 }
 
 /** LookAndFeel for the amp's rotary sliders: a chickenhead. */
+/** Room around each amp knob for its shadow, which falls down and to the right. */
+constexpr int knobShadowPad = 14;
+
 struct AmpKnobLookAndFeel : juce::LookAndFeel_V4
 {
     void drawRotarySlider (juce::Graphics& g, int x, int y, int w, int h, float pos, float a0, float a1, juce::Slider&) override
     {
-        const auto r = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h);
+        // The slider is padded on both sides and below so the shadow isn't clipped; the knob sits in the middle-top.
+        const auto r = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h)
+                           .withTrimmedLeft ((float) knobShadowPad).withTrimmedRight ((float) knobShadowPad).withTrimmedBottom ((float) knobShadowPad);
         const float rad = juce::jmin (r.getWidth(), r.getHeight()) * 0.42f;
         // tick dots around the knob, engraved in the plate
         for (int k = 0; k <= 10; ++k)
         {
             const float a = a0 + (a1 - a0) * (float) k / 10.0f;
             const juce::Point<float> p (r.getCentreX() + std::sin (a) * rad * 1.2f, r.getCentreY() - std::cos (a) * rad * 1.2f);
-            g.setColour (juce::Colour (0xff2a2112).withAlpha (0.75f));
-            g.fillEllipse (juce::Rectangle<float> (1.6f, 1.6f).withCentre (p));
+            g.setColour (juce::Colour (0xff2a2112).withAlpha (0.9f));
+            g.fillEllipse (juce::Rectangle<float> (2.4f, 2.4f).withCentre (p));   // a little bolder
         }
         chickenhead (g, r.getCentre(), rad * 0.92f, a0 + pos * (a1 - a0));
     }

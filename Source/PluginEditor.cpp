@@ -10,7 +10,7 @@ void TabButton::paintButton (juce::Graphics& g, bool over, bool)
     auto r = getLocalBounds().toFloat();
     const bool on = getToggleState();
     g.setColour (on ? colours::text : over ? colours::textSoft : colours::muted);
-    g.setFont (Fonts::ui (25.2f, true));
+    g.setFont (Fonts::handRegular (25.2f));   // tabs: the plain (unbolded) handwriting
     g.drawText (getButtonText(), r.withTrimmedBottom (3.0f), juce::Justification::centred);
     if (on)
     {

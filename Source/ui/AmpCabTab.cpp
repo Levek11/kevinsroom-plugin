@@ -27,16 +27,17 @@ AmpKnob::AmpKnob (juce::AudioProcessorValueTreeState& state, const char* paramID
 
 void AmpKnob::resized()
 {
-    slider.setBounds (getLocalBounds().removeFromTop (getWidth()));
+    // padded so the knob's shadow has room (see amplook::knobShadowPad)
+    slider.setBounds (getLocalBounds().removeFromTop (getWidth() - amplook::knobShadowPad));
 }
 
 void AmpKnob::paint (juce::Graphics& g)
 {
-    auto area = getLocalBounds().toFloat().withTrimmedTop ((float) getWidth() + 4.0f);
+    auto area = getLocalBounds().toFloat().withTrimmedTop ((float) (getWidth() - 2 * amplook::knobShadowPad) + 4.0f);
     const bool dragging = slider.isMouseButtonDown();
     g.setColour (dragging ? juce::Colour (0xff120d05) : juce::Colour (0xff2a2112));   // engraved into the gold plate
     drawTracked (g, dragging ? juce::String (slider.getValue() * 10.0, 1) : label,
-                 Fonts::label (10.5f), 0.1f, area.removeFromTop (14.0f), juce::Justification::centred);
+                 Fonts::label (13.0f), 0.1f, area.removeFromTop (17.0f), juce::Justification::centred);
 }
 
 //==============================================================================
@@ -60,18 +61,16 @@ void ChannelSwitch::update (float v)
 
 void ChannelSwitch::resized()
 {
-    auto r = getLocalBounds().withTrimmedTop (20).reduced (3);
-    normal.setBounds (r.removeFromLeft (r.getWidth() * 44 / 100));
-    r.removeFromLeft (2);
+    // stacked: Normal on top, Top Boost below
+    auto r = getLocalBounds().reduced (3);
+    normal.setBounds (r.removeFromTop ((r.getHeight() - 2) / 2));
+    r.removeFromTop (2);
     topBoost.setBounds (r);
 }
 
 void ChannelSwitch::paint (juce::Graphics& g)
 {
     auto r = getLocalBounds().toFloat();
-    g.setColour (juce::Colour (0xff2a2112));
-    drawTracked (g, "CHANNEL", Fonts::label (10.5f), 0.1f, r.removeFromTop (14.0f), juce::Justification::left);
-    r.removeFromTop (6.0f);
     // recessed slot cut into the plate
     g.setColour (juce::Colours::white.withAlpha (0.35f));
     g.fillRoundedRectangle (r.translated (0.0f, 1.0f), 6.0f);
@@ -94,7 +93,7 @@ void ChannelSwitch::Segment::paintButton (juce::Graphics& g, bool over, bool)
         g.fillRoundedRectangle (r, 4.0f);
     }
     g.setColour (on ? juce::Colours::white : colours::muted);
-    drawTracked (g, getButtonText(), Fonts::label (10.0f), 0.08f, r, juce::Justification::centred);
+    drawTracked (g, getButtonText(), Fonts::label (13.0f), 0.08f, r, juce::Justification::centred);
 }
 
 //==============================================================================
@@ -116,9 +115,10 @@ CabCard::CabCard (StompBoxProcessor& p) : processor (p)
     startTimerHz (5);
 }
 
+// The sidebar is drawn about 25% larger than it used to be (same width), so it's easy to read.
 int CabCard::preferredHeight() const
 {
-    return linked ? 262 : 336;
+    return linked ? 330 : 440;
 }
 
 void CabCard::timerCallback()
@@ -186,39 +186,39 @@ void CabCard::chooseFile (int side)
 
 void CabCard::resized()
 {
-    auto r = getLocalBounds().reduced (18);
-    link.setBounds (r.getRight() - 92, r.getY() - 3, 92, 20);
+    auto r = getLocalBounds().reduced (22);
+    link.setBounds (r.getRight() - 118, r.getY() - 4, 118, 26);
 
     if (linked)
     {
-        r.removeFromTop (14 + 12 + 40 + 12 + 44 + 12);
-        auto row = r.removeFromTop (34);
-        slots[0].load.setBounds (row.removeFromLeft (100));
-        row.removeFromLeft (8);
-        slots[0].clear.setBounds (row.removeFromLeft (70));
+        r.removeFromTop (17 + 15 + 80 + 15 + 55 + 15);
+        auto row = r.removeFromTop (42);
+        slots[0].load.setBounds (row.removeFromLeft (130));
+        row.removeFromLeft (10);
+        slots[0].clear.setBounds (row.removeFromLeft (90));
         return;
     }
 
-    r.removeFromTop (14 + 12);
+    r.removeFromTop (17 + 15);
     for (int side = 0; side < 2; ++side)
     {
-        auto slot = r.removeFromTop (104);
-        auto row = slot.removeFromBottom (28);
-        slots[(size_t) side].load.setBounds (row.removeFromLeft (96));
-        row.removeFromLeft (8);
-        slots[(size_t) side].clear.setBounds (row.removeFromLeft (62));
-        r.removeFromTop (12);
+        auto slot = r.removeFromTop (134);
+        auto row = slot.removeFromBottom (36);
+        slots[(size_t) side].load.setBounds (row.removeFromLeft (126));
+        row.removeFromLeft (10);
+        slots[(size_t) side].clear.setBounds (row.removeFromLeft (84));
+        r.removeFromTop (15);
     }
 }
 
 void CabCard::paintOverview (juce::Graphics& g, juce::Rectangle<float> wave, const std::vector<float>& ov, const juce::String& emptyText)
 {
     g.setColour (juce::Colour (0xff141416));
-    g.fillRoundedRectangle (wave, 6.0f);
+    g.fillRoundedRectangle (wave, 8.0f);
     if (ov.empty())
     {
         g.setColour (colours::faint);
-        g.setFont (Fonts::ui (12.0f));
+        g.setFont (Fonts::mono (15.0f));
         g.drawText (emptyText, wave, juce::Justification::centred);
         return;
     }
@@ -242,58 +242,58 @@ void CabCard::paint (juce::Graphics& g)
     g.setColour (colours::cardBorder);
     g.drawRoundedRectangle (bounds.reduced (0.5f), 12.0f, 1.0f);
 
-    auto r = bounds.reduced (18.0f);
+    auto r = bounds.reduced (22.0f);
     g.setColour (colours::muted);
-    drawTracked (g, "CAB IR", Fonts::label (11.0f), 0.12f, r.removeFromTop (14.0f), juce::Justification::left);
-    r.removeFromTop (12.0f);
+    drawTracked (g, "CAB IR", Fonts::mono (14.0f), 0.12f, r.removeFromTop (17.0f), juce::Justification::left);
+    r.removeFromTop (15.0f);
 
     if (linked)
     {
         const auto& sl = slots[0];
-        auto nameArea = r.removeFromTop (40.0f);
+        auto nameArea = r.removeFromTop (80.0f);
         g.setColour (colours::text);
-        g.setFont (Fonts::ui (15.0f, true));
-        g.drawText (sl.name, nameArea.removeFromTop (20.0f), juce::Justification::left, true);
+        g.setFont (Fonts::ui (19.0f, true));
+        g.drawText (sl.name, nameArea.removeFromTop (26.0f), juce::Justification::left, true);
         g.setColour (colours::muted);
-        g.setFont (Fonts::ui (12.0f));
-        g.drawFittedText (sl.detail, nameArea.toNearestInt(), juce::Justification::topLeft, 2);
-        r.removeFromTop (12.0f);
-        paintOverview (g, r.removeFromTop (44.0f), sl.overview, "Empty");
-        r.removeFromTop (12.0f + 34.0f + 12.0f);
+        g.setFont (Fonts::mono (14.0f));
+        g.drawFittedText (sl.detail, nameArea.toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
+        r.removeFromTop (15.0f);
+        paintOverview (g, r.removeFromTop (55.0f), sl.overview, "Empty");
+        r.removeFromTop (15.0f + 42.0f + 15.0f);
     }
     else
     {
         for (int side = 0; side < 2; ++side)
         {
             const auto& sl = slots[(size_t) side];
-            auto slot = r.removeFromTop (104.0f);
-            auto head = slot.removeFromTop (18.0f);
+            auto slot = r.removeFromTop (134.0f);
+            auto head = slot.removeFromTop (24.0f);
             g.setColour (colours::accent);
-            drawTracked (g, side == 0 ? "LEFT" : "RIGHT", Fonts::label (10.0f), 0.12f, head.removeFromLeft (44.0f), juce::Justification::left);
+            drawTracked (g, side == 0 ? "LEFT" : "RIGHT", Fonts::mono (13.0f), 0.12f, head.removeFromLeft (58.0f), juce::Justification::left);
             g.setColour (sl.valid ? colours::text : colours::muted);
-            g.setFont (Fonts::ui (13.0f, true));
+            g.setFont (Fonts::ui (17.0f, true));
             g.drawText (sl.name, head, juce::Justification::left, true);
             g.setColour (colours::muted);
-            g.setFont (Fonts::ui (11.5f));
-            g.drawText (sl.detail, slot.removeFromTop (16.0f), juce::Justification::left, true);
-            slot.removeFromTop (4.0f);
-            paintOverview (g, slot.removeFromTop (28.0f), sl.overview, side == 0 ? "Empty" : "Empty: same as left");
-            r.removeFromTop (12.0f);
+            g.setFont (Fonts::mono (14.0f));
+            g.drawText (sl.detail, slot.removeFromTop (20.0f), juce::Justification::left, true);
+            slot.removeFromTop (5.0f);
+            paintOverview (g, slot.removeFromTop (35.0f), sl.overview, side == 0 ? "Empty" : "Empty: same as left");
+            r.removeFromTop (15.0f);
         }
     }
 
-    g.setFont (Fonts::ui (12.0f));
+    g.setFont (Fonts::mono (14.0f));
     if (error.isNotEmpty())
     {
         g.setColour (juce::Colour (0xffe07a6f));
-        g.drawFittedText (error, r.toNearestInt(), juce::Justification::topLeft, 3);
+        g.drawFittedText (error, r.toNearestInt(), juce::Justification::topLeft, 4, 1.0f);
     }
     else
     {
         g.setColour (colours::faint);
         g.drawFittedText (linked ? juce::String ("Saved inside the project, so it travels with it.")
                                  : juce::String ("Two different IRs are lined up automatically, so the guitar stays full in mono. Saved in the project."),
-                          r.toNearestInt(), juce::Justification::topLeft, 2);
+                          r.toNearestInt(), juce::Justification::topLeft, 4, 1.0f);
     }
 }
 
@@ -301,14 +301,14 @@ void CabCard::LinkSwitch::paintButton (juce::Graphics& g, bool over, bool)
 {
     auto r = getLocalBounds().toFloat();
     const bool on = getToggleState();
-    auto pill = r.removeFromRight (30.0f).withSizeKeepingCentre (30.0f, 16.0f);
+    auto pill = r.removeFromRight (38.0f).withSizeKeepingCentre (38.0f, 20.0f);
     g.setColour (on ? colours::accent : colours::segmentOn);
-    g.fillRoundedRectangle (pill, 8.0f);
+    g.fillRoundedRectangle (pill, 10.0f);
     g.setColour (juce::Colours::white);
-    g.fillEllipse (juce::Rectangle<float> (12.0f, 12.0f).withCentre ({ on ? pill.getRight() - 8.0f : pill.getX() + 8.0f, pill.getCentreY() }));
+    g.fillEllipse (juce::Rectangle<float> (15.0f, 15.0f).withCentre ({ on ? pill.getRight() - 10.0f : pill.getX() + 10.0f, pill.getCentreY() }));
     g.setColour (over ? colours::text : colours::muted);
-    g.setFont (Fonts::ui (11.5f));
-    g.drawText ("Link L/R", r.withTrimmedRight (6.0f), juce::Justification::centredRight);
+    g.setFont (Fonts::mono (14.0f));
+    g.drawText ("Link L/R", r.withTrimmedRight (8.0f), juce::Justification::centredRight);
 }
 
 //==============================================================================
@@ -325,7 +325,7 @@ OutputCard::OutputCard (juce::AudioProcessorValueTreeState& state)
 
 void OutputCard::resized()
 {
-    slider.setBounds (getLocalBounds().reduced (18).withTrimmedTop (14 + 12 + 18 + 4).removeFromTop (24));
+    slider.setBounds (getLocalBounds().reduced (22).withTrimmedTop (17 + 15 + 22 + 6).removeFromTop (30));
 }
 
 void OutputCard::paint (juce::Graphics& g)
@@ -336,15 +336,15 @@ void OutputCard::paint (juce::Graphics& g)
     g.setColour (colours::cardBorder);
     g.drawRoundedRectangle (bounds.reduced (0.5f), 12.0f, 1.0f);
 
-    auto r = bounds.reduced (18.0f);
+    auto r = bounds.reduced (22.0f);
     g.setColour (colours::muted);
-    drawTracked (g, "OUTPUT", Fonts::label (11.0f), 0.12f, r.removeFromTop (14.0f), juce::Justification::left);
-    r.removeFromTop (12.0f);
+    drawTracked (g, "OUTPUT", Fonts::mono (14.0f), 0.12f, r.removeFromTop (17.0f), juce::Justification::left);
+    r.removeFromTop (15.0f);
     const double v = slider.getValue();
     g.setColour (colours::textSoft);
-    g.setFont (Fonts::ui (12.5f));
+    g.setFont (Fonts::mono (15.5f));
     g.drawText ("Level  " + dot + "  " + juce::String (v > 0 ? "+" : "") + juce::String (v, 1) + " dB",
-                r.removeFromTop (18.0f), juce::Justification::left);
+                r.removeFromTop (22.0f), juce::Justification::left);
 }
 
 //==============================================================================
@@ -368,34 +368,34 @@ juce::Rectangle<float> AmpCabTab::ampBounds() const
 {
     const auto main = getLocalBounds().withTrimmedRight (asideWidth).toFloat();
     // The amp has the room to itself now: bigger, standing on the floor.
-    return juce::Rectangle<float> (813.0f, 492.0f).withCentre ({ main.getCentreX(), main.getY() + 420.0f });
+    return juce::Rectangle<float> (870.0f, 526.0f).withCentre ({ main.getCentreX(), main.getY() + 420.0f });
 }
 
 juce::Rectangle<float> AmpCabTab::controlPanelBounds() const
 {
-    return ampBounds().reduced (21.0f).removeFromTop (120.0f);
+    return ampBounds().reduced (22.0f).removeFromTop (128.0f);
 }
 
 void AmpCabTab::resized()
 {
     const auto panel = controlPanelBounds().toNearestInt();
-    channel.setBounds (panel.getX() + 26, panel.getCentreY() - 24, 164, 48);
+    channel.setBounds (panel.getX() + 34, panel.getCentreY() - 37, 128, 74);
 
-    const int knobW = 56, labelH = 22;
+    const int knobW = 63, labelH = 25;   // knobs and labels 5% larger
     const int left = panel.getX() + 230, right = panel.getRight() - 84;
     const int gap = (right - left - 5 * knobW) / 4;   // spread the knobs across the wider plate
     int x = left;
     const int y = panel.getCentreY() - (knobW + labelH) / 2 + 4;
     for (auto* k : { &volume, &treble, &bass, &cut, &master })
     {
-        k->setBounds (x, y, knobW, knobW + labelH);
+        k->setBounds (x - amplook::knobShadowPad, y, knobW + 2 * amplook::knobShadowPad, knobW + labelH);
         x += knobW + gap;
     }
 
     auto aside = getLocalBounds().removeFromRight (asideWidth).reduced (22, 24);
     cabCard.setBounds (aside.removeFromTop (cabCard.preferredHeight()));
-    aside.removeFromTop (16);
-    outputCard.setBounds (aside.removeFromTop (102));
+    aside.removeFromTop (18);
+    outputCard.setBounds (aside.removeFromTop (128));
 }
 
 void AmpCabTab::paint (juce::Graphics& g)
@@ -471,25 +471,21 @@ void AmpCabTab::paint (juce::Graphics& g)
     for (float sx : { panel.getX() + 9.0f, panel.getRight() - 9.0f })
         for (float sy : { panel.getY() + 9.0f, panel.getBottom() - 9.0f })
             amplook::screw (g, { sx, sy }, 2.4f, juce::Colour (0xffb08c4a));
-    // engraved model line, under the channel switch
-    g.setColour (juce::Colour (0xff2a2112));
-    drawTracked (g, "ROYAL 30  " + dot + "  TOP BOOST", Fonts::label (9.0f), 0.18f,
-                 juce::Rectangle<float> (200.0f, 12.0f).withPosition (panel.getX() + 26.0f, panel.getBottom() - 22.0f), juce::Justification::left);
 
     // pilot lamp
     const auto lampC = juce::Point<float> (panel.getRight() - 40.0f, panel.getCentreY() - 8.0f);
     amplook::jewelLamp (g, lampC, 7.0f, true);
     g.setColour (juce::Colour (0xff2a2112));
-    drawTracked (g, "ON", Fonts::label (10.5f), 0.1f, juce::Rectangle<float> (40.0f, 14.0f).withCentre ({ lampC.x, lampC.y + 24.0f }), juce::Justification::centred);
+    drawTracked (g, "ON", Fonts::label (13.0f), 0.1f, juce::Rectangle<float> (44.0f, 17.0f).withCentre ({ lampC.x, lampC.y + 25.0f }), juce::Justification::centred);
 
     // piping between the plate and the grille, then the grille with its own piping
-    auto grille = amp.reduced (21.0f).withTrimmedTop (120.0f + 19.0f);
+    auto grille = amp.reduced (22.0f).withTrimmedTop (128.0f + 20.0f);
     amplook::piping (g, juce::Line<float> (amp.getX() + 22.0f, grille.getY() - 9.0f, amp.getRight() - 22.0f, grille.getY() - 9.0f), 2.6f);
     amplook::grilleCloth (g, grille);
     amplook::piping (g, grille.expanded (1.0f), 4.0f, 3.4f);
 
     // cast badge, top-left of the cloth
-    amplook::badge (g, "ROYAL 30", Fonts::lettering (38.5f), { grille.getX() + 32.0f, grille.getY() + 19.0f });
+    amplook::badge (g, "ROYAL 30", Fonts::lettering (41.0f), { grille.getX() + 34.0f, grille.getY() + 20.0f });
 
     // --- aside --------------------------------------------------------------------
     const auto aside = getLocalBounds().removeFromRight (asideWidth).toFloat();
