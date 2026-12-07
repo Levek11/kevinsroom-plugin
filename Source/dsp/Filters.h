@@ -95,6 +95,14 @@ public:
              (A + 1) - (A - 1) * c + sa, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - sa);
     }
 
+    /** Any analog 2nd-order H(s) = (n0 + n1 s + n2 s^2) / (d0 + d1 s + d2 s^2), bilinear-transformed. */
+    void setAnalog (double n0, double n1, double n2, double d0, double d1, double d2, double fs) noexcept
+    {
+        const double c = 2.0 * fs, c2 = c * c;
+        set (n0 + n1 * c + n2 * c2, 2.0 * (n0 - n2 * c2), n0 - n1 * c + n2 * c2,
+             d0 + d1 * c + d2 * c2, 2.0 * (d0 - d2 * c2), d0 - d1 * c + d2 * c2);
+    }
+
 private:
     static double clampF (double f, double fs) noexcept { return std::clamp (f, 1.0, 0.49 * fs); }
 

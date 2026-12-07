@@ -14,8 +14,26 @@
 // tubes feel alive — grid-conduction bias shift and power-supply sag — run
 // per sample.
 
+// The measurement rig (not the plugin) builds with ROYAL30_TUNABLE so it can
+// adjust these at run time while matching the captures.
+#ifndef ROYAL30_PARAM
+ #ifdef ROYAL30_TUNABLE
+  #define ROYAL30_PARAM inline
+ #else
+  #define ROYAL30_PARAM constexpr
+ #endif
+#endif
+
 namespace stompbox::dsp
 {
+
+namespace tubeshape
+{
+    ROYAL30_PARAM double plateSat         = 2.24;   // ECC83: how soon the plate bottoms out (the "pulled down" side)
+    ROYAL30_PARAM double conductionPoint  = 1.21;  // ECC83: grid volts where grid current starts
+    ROYAL30_PARAM double powerMismatch    = 0.27;  // EL84 pair imbalance (even harmonics)
+    ROYAL30_PARAM double powerKnee        = 2.5;   // EL84 knee hardness
+}
 
 //==============================================================================
 /** Lookup table of a static transfer curve over [-range, range], with linear
@@ -73,7 +91,8 @@ private:
         // below bias. Output is normalised so the small-signal slope at the
         // bias point is 1, and is limited on the "plate pulled down" side by
         // plate saturation. The stage's voltage gain is applied by the caller.
-        constexpr double cutoffDistance = 2.5, knee = 6.0, plateSat = 2.0;
+        constexpr double cutoffDistance = 2.5, knee = 6.0;
+        const double plateSat = tubeshape::plateSat;
         auto softplus = [] (double u, double k) { return u * k > 30.0 ? u : std::log1p (std::exp (k * u)) / k; };
         auto ip = [&] (double vg) { return std::pow (softplus (vg + cutoffDistance, knee), 1.5); };
         const double ip0 = ip (0.0);
@@ -102,8 +121,9 @@ private:
         // negative feedback to straighten it, plus slight tube mismatch.
         powerAmp.build (8.0, [] (double x)
         {
-            auto shape = [] (double v) { return v / std::pow (1.0 + std::pow (std::abs (v), 2.5), 1.0 / 2.5); };
-            constexpr double mismatch = 0.07;
+            const double k = tubeshape::powerKnee;
+            auto shape = [k] (double v) { return v / std::pow (1.0 + std::pow (std::abs (v), k), 1.0 / k); };
+            const double mismatch = tubeshape::powerMismatch;
             return shape (x + mismatch) - shape (mismatch);
         });
     }
@@ -151,7 +171,7 @@ public:
         // Grid conduction: once the grid rises past the cathode, it draws
         // current, clamping the positive swing and charging the coupling cap,
         // which shifts the bias point colder for a few tens of ms.
-        constexpr double conductionPoint = 1.2;
+        const double conductionPoint = tubeshape::conductionPoint;
         if (g > conductionPoint)
         {
             const double over = g - conductionPoint;

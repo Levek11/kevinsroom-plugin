@@ -10,12 +10,13 @@
 // tone stack, with the Middle pot replaced by a fixed 10k resistor. We use the
 // closed-form 3rd-order transfer function of that network (D. Yeh & J. O. Smith,
 // "Discretization of the '59 Fender Bassman Tone Stack", DAFx 2006), with the
-// AC30 Top Boost component values:
+// values fitted to captures of a real AC30 Top Boost (started from the stock
+// values of R3 = 10k, R4 = 100k, C1 = 50 pF, C2 = C3 = 22 nF):
 //
-//   R1 = 1M   treble pot (log)      C1 = 50 pF   treble cap
-//   R2 = 1M   bass pot (log)        C2 = 22 nF   bass cap
-//   R3 = 10k  fixed "mid" resistor  C3 = 22 nF   mid cap
-//   R4 = 100k slope resistor
+//   R1 = 1M    treble pot (log)      C1 = 22 pF    treble cap
+//   R2 = 1M    bass pot (log)        C2 = 10 nF    bass cap
+//   R3 = 3.35k fixed "mid" resistor  C3 = 100 nF   mid cap
+//   R4 = 67k   slope resistor
 //
 // The stack is driven by a cathode follower on the real amp (low source
 // impedance), which matches the ideal-voltage-source assumption of the model.
@@ -29,8 +30,8 @@ class ToneStack
 public:
     struct Values
     {
-        double R1 = 1.0e6, R2 = 1.0e6, R3 = 10.0e3, R4 = 100.0e3;
-        double C1 = 50.0e-12, C2 = 22.0e-9, C3 = 22.0e-9;
+        double R1 = 1.0e6, R2 = 1.0e6, R3 = 3.35e3, R4 = 67.3e3;
+        double C1 = 22.0e-12, C2 = 10.0e-9, C3 = 100.0e-9;
     };
 
     void prepare (double newSampleRate) noexcept { fs = newSampleRate; reset(); }

@@ -10,10 +10,13 @@
 //
 // Signal path of one amp (all at the oversampled rate):
 //
-//   Top Boost:  V1 (ECC83) -> Volume -> V2a (ECC83) -> V2b cathode follower -> Treble/Bass stack ─┐
-//   Normal:     V1 (ECC83) -> Volume ──────────────────────────────────────────────────────────────┤
-//                                                                                                   v
-//               mixer -> V3 (ECC83) -> Master -> long-tailed-pair PI -> Cut -> 4 x EL84 (sag) -> OT
+//   Top Boost:  V1 (ECC83) -> Volume (bright) -> V2a (ECC83) -> V2b cathode follower -> Treble/Bass stack ─┐
+//   Normal:     V1 (ECC83) -> Volume ─────────────────────────────────────────────────────────────────────────┤
+//                                                                                                            v
+//               mixer -> V3 (ECC83) -> Master -> long-tailed-pair PI -> Cut -> 4 x EL84 (sag) -> OT/load
+//
+// The filter values were fitted to 92 NAM captures of a real AC30 (both channels,
+// Volume 2-10 and a spread of Treble/Bass/Cut settings).
 //
 // StompBox always runs two identical amps, one per stereo side, sharing one set
 // of controls. Each Royal30Amp is one amp; Royal30 owns the pair.
@@ -39,7 +42,8 @@ public:
     void reset();
 
     /** Called every control tick (a few samples) with smoothed control values. */
-    void setControls (bool topBoost, double volumeGain, double treble, double bass,
+    /** volume, treble and bass are pot positions after taper (fraction of the pot's resistance). */
+    void setControls (bool topBoost, double volume, double treble, double bass,
                       double cutAmount, double masterGain, bool updateToneStack) noexcept;
 
     /** One sample, in volts at the input jack -> normalised speaker-output level. */
@@ -50,18 +54,18 @@ private:
 
     TriodeStage v1TopBoost, v2TopBoost, v1Normal, v3Mixer;
     ToneStack toneStack;
-    OnePole normalVoicing;
+    Biquad volumeTopBoost, volumeNormal;   // volume pot networks (bright cap, Miller loading)
     PoleZero cutNetwork;
 
     OnePole piCoupling, powerCoupling;
     double sagEnv = 0.0, sagAttack = 0.0, sagRelease = 0.0;
 
-    Biquad otHighpass, otLowpass, speakerResonance, voiceCoilRise;
+    Biquad lowCut, otLowpass, presence, presencePre;
 
     bool tb = true;
     double channelWeight = 1.0, channelFadeStep = 0.001;   // 1 = Top Boost, 0 = Normal
-    double volumeGain = 0.05, masterGain = 0.05;
-    double cutCached = -1.0;
+    double masterGain = 0.05;
+    double cutCached = -1.0, volumeCached = -1.0;
 };
 
 //==============================================================================
@@ -84,7 +88,7 @@ public:
     static constexpr double voltsAtFullScale = 1.0;
 
     /** Output trim: a fully driven power amp peaks a few dB under full scale after the cab. */
-    static constexpr double outputTrim = 0.28;
+    static constexpr double outputTrim = 0.184;
 
 private:
     std::array<Royal30Amp, 2> amps;
@@ -112,9 +116,8 @@ private:
 
 //==============================================================================
 // Pot tapers
-inline double audioTaper (double p) noexcept   // log ("A") pot, ~9% at half rotation
+inline double audioTaper (double p, double k = 2.0) noexcept   // log ("A") pot; k = decades of range (2 -> ~9% at half rotation)
 {
-    constexpr double k = 2.0;  // decades of range
     return (std::pow (10.0, k * p) - 1.0) / (std::pow (10.0, k) - 1.0);
 }
 

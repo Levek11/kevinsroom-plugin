@@ -440,8 +440,8 @@ void AmpCabTab::paintRoom (juce::Graphics& g)
         g.setColour (juce::Colour (0xff18181b));
         g.fillRect (amp);
         amplook::drawTexture (g, amplook::tolex (amp.getWidth(), amp.getHeight()), amp);
-        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.10f), amp.getX(), amp.getY(),
-                                                 juce::Colours::black.withAlpha (0.35f), amp.getX() + amp.getWidth() * 0.45f, amp.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.10f * amplook::lighting), amp.getX(), amp.getY(),
+                                                 juce::Colours::black.withAlpha (0.35f * amplook::lighting), amp.getX() + amp.getWidth() * 0.45f, amp.getBottom(), false));
         g.fillRect (amp);
         // rounded edges: a lit top lip, darker sides
         g.setColour (juce::Colours::white.withAlpha (0.16f));
@@ -467,10 +467,10 @@ void AmpCabTab::paintRoom (juce::Graphics& g)
         // a soft band of reflected light across the brushing
         juce::ColourGradient band (juce::Colours::white.withAlpha (0.0f), panel.getX() + panel.getWidth() * 0.15f, 0.0f,
                                    juce::Colours::white.withAlpha (0.0f), panel.getX() + panel.getWidth() * 0.55f, 0.0f, false);
-        band.addColour (0.5, juce::Colours::white.withAlpha (0.2f));
+        band.addColour (0.5, juce::Colours::white.withAlpha (0.2f * amplook::lighting));
         g.setGradientFill (band);
         g.fillRect (panel);
-        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.0f), 0.0f, panel.getCentreY(), juce::Colours::black.withAlpha (0.18f), 0.0f, panel.getBottom(), false));
+        g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.0f), 0.0f, panel.getCentreY(), juce::Colours::black.withAlpha (0.18f * amplook::lighting), 0.0f, panel.getBottom(), false));
         g.fillRect (panel);
         g.setColour (juce::Colours::white.withAlpha (0.5f));
         g.drawHorizontalLine ((int) panel.getY(), panel.getX(), panel.getRight());

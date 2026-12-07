@@ -563,6 +563,17 @@ void PedalboardTab::drawShelfFurniture (juce::Graphics& g)
     }
 }
 
+/** The short pedal type printed above each pedal on the shelf. */
+static juce::String shelfCategory (const juce::String& category)
+{
+    if (category == "EQUALIZER")  return "EQ";
+    if (category == "COMPRESSOR") return "COMP";
+    if (category == "OVERDRIVE")  return "DRIVE";
+    if (category == "NOISE GATE") return "GATE";
+    if (category == "REVERB")     return "VERB";
+    return category;   // DELAY, TUNER
+}
+
 void PedalboardTab::drawShelf (juce::Graphics& g)
 {
     // Pedals still on the shelf (the wall and planks are in the cached background) (a pedal on the board leaves a plain gap)
@@ -574,7 +585,7 @@ void PedalboardTab::drawShelf (juce::Graphics& g)
         const auto r = shelfRect (i);
 
         g.setColour (juce::Colour (0xffe4e0d8));
-        drawTracked (g, def.category, Fonts::label (def.slots == 2 ? 9.0f : 7.6f), def.slots == 2 ? 0.14f : 0.08f, r.withHeight (12.0f).translated (0.0f, -18.0f).expanded (4.0f, 0.0f), juce::Justification::centred);
+        drawTracked (g, shelfCategory (def.category), Fonts::label (12.0f), 0.14f, r.withHeight (16.0f).translated (0.0f, -22.0f).expanded (4.0f, 0.0f), juce::Justification::centred);
 
         if (i == hoverShelf)
         {

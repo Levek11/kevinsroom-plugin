@@ -15,6 +15,9 @@ namespace stompbox::ui::amplook
 
 constexpr float px = 2.0f;   // texture pixels per UI pixel
 
+/** How strong the amp's lighting gradients are (1 = the original look). */
+inline float lighting = 0.3f;
+
 /** Pebbled tolex: thousands of tiny bumps, each lit top-left. Cached per size. */
 inline const juce::Image& tolex (float w, float h)
 {
@@ -185,12 +188,12 @@ inline void grilleCloth (juce::Graphics& g, juce::Rectangle<float> r)
     for (float cx : { r.getX() + r.getWidth() * 0.3f, r.getX() + r.getWidth() * 0.7f })
     {
         const float rad = r.getHeight() * 0.42f;
-        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.035f), cx - rad * 0.3f, r.getCentreY() - rad * 0.3f,
-                                                 juce::Colours::black.withAlpha (0.1f), cx + rad, r.getCentreY() + rad, true));
+        g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.035f * lighting), cx - rad * 0.3f, r.getCentreY() - rad * 0.3f,
+                                                 juce::Colours::black.withAlpha (0.1f * lighting), cx + rad, r.getCentreY() + rad, true));
         g.fillEllipse (juce::Rectangle<float> (rad * 2, rad * 2).withCentre ({ cx, r.getCentreY() + 6.0f }));
     }
-    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.06f), r.getX(), r.getY(),
-                                             juce::Colours::black.withAlpha (0.2f), r.getX() + r.getWidth() * 0.3f, r.getBottom(), false));
+    g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.06f * lighting), r.getX(), r.getY(),
+                                             juce::Colours::black.withAlpha (0.2f * lighting), r.getX() + r.getWidth() * 0.3f, r.getBottom(), false));
     g.fillRect (r);
     // inner shadow under the top piping
     g.setGradientFill (juce::ColourGradient (juce::Colours::black.withAlpha (0.45f), 0.0f, r.getY(), juce::Colours::black.withAlpha (0.0f), 0.0f, r.getY() + 12.0f, false));
