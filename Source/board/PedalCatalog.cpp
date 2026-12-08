@@ -26,7 +26,7 @@ static std::vector<ControlDef> bigDigital (const char* typeSteps, const char* co
     c.push_back ({ "type", "TYPE", K::knob, 54.0f, 55.0f, 26.0f, typeDefault, 7, 0xff161618, 0xfff4f1ea, typeSteps });
     const float topX[4] = { 115.0f, 144.0f, 172.0f, 200.0f };
     for (int i = 0; i < 4; ++i)
-        c.push_back ({ top[i], top[i], K::knob, topX[i], i == 0 ? 27.0f : 26.0f, i == 0 ? 24.0f : 22.0f, topDefaults[i] });
+        c.push_back ({ top[i], top[i], K::knob, topX[i], 26.0f, 22.0f, topDefaults[i] });
     const float botX[4] = { 130.0f, 158.0f, 186.0f, 214.0f };
     for (int i = 0; i < 4; ++i)
         c.push_back ({ bottom[i], bottom[i], K::knob, botX[i], 58.0f, 22.0f, bottomDefaults[i] });
@@ -65,20 +65,20 @@ static std::vector<PedalDef> build()
     // --- Row 2: compressors and the dual overdrive ------------------------------
     v.push_back ({ "freshSqueeze", "FRESH\nSQUEEZE", "COMPRESSOR", "JHS Pulp 'N' Peel V4",
                    0xffef7822, 0xff1e1e1e, 1, false, 1, 86.0f, 12.0f, D::none, "", 0, 0,
-                   { { "volume", "VOLUME", K::knob, 26.0f, 26.0f, 20.0f, 0.5f, 1, cream, dark },
-                     { "comp",   "COMP",   K::knob, 86.0f, 26.0f, 20.0f, 0.5f, 1, cream, dark },
-                     { "eq",     "EQ",     K::knob, 26.0f, 62.0f, 20.0f, 0.5f, 1, cream, dark },
-                     { "blend",  "BLEND",  K::knob, 86.0f, 62.0f, 20.0f, 0.7f, 1, cream, dark },
-                     { "dirt",   "DIRT",   K::toggle, 56.0f, 44.0f, 12.0f, 0.0f, 2, dark, light, "OFF|ON" } } });
+                   { { "volume", "VOLUME", K::knob, 26.0f, 24.0f, 20.0f, 0.5f, 1, cream, dark },
+                     { "comp",   "COMP",   K::knob, 86.0f, 24.0f, 20.0f, 0.5f, 1, cream, dark },
+                     { "eq",     "EQ",     K::knob, 26.0f, 59.0f, 20.0f, 0.5f, 1, cream, dark },
+                     { "blend",  "BLEND",  K::knob, 86.0f, 59.0f, 20.0f, 0.7f, 1, cream, dark },
+                     { "dirt",   "DIRT",   K::toggle, 56.0f, 42.0f, 12.0f, 0.0f, 2, dark, light, "OFF|ON" } } });
 
     v.push_back ({ "pacific76", "PACIFIC 76", "COMPRESSOR", "Origin Effects Cali76",
-                   0xffb8b7b0, 0xff1e1e1e, 1, false, 1, 84.0f, 11.0f, D::meter, "", 0xff8a7a4a, 0,
-                   { { "in",      "IN",      K::knob, 30.0f, 20.0f, 20.0f, 0.5f },
-                     { "out",     "OUT",     K::knob, 56.0f, 20.0f, 20.0f, 0.5f },
-                     { "dry",     "DRY",     K::knob, 82.0f, 20.0f, 20.0f, 0.0f },
-                     { "attack",  "ATTACK",  K::knob, 30.0f, 46.0f, 20.0f, 0.5f },
-                     { "release", "RELEASE", K::knob, 56.0f, 46.0f, 20.0f, 0.5f },
-                     { "ratio",   "RATIO",   K::knob, 82.0f, 46.0f, 20.0f, 0.3f } } });
+                   0xffb8b7b0, 0xff1e1e1e, 1, false, 1, 86.0f, 11.0f, D::meter, "", 0xff8a7a4a, 0,
+                   { { "in",      "IN",      K::knob, 24.0f, 17.5f, 20.0f, 0.5f },
+                     { "out",     "OUT",     K::knob, 56.0f, 17.5f, 20.0f, 0.5f },
+                     { "dry",     "DRY",     K::knob, 88.0f, 17.5f, 20.0f, 0.0f },
+                     { "attack",  "ATTACK",  K::knob, 24.0f, 48.5f, 20.0f, 0.5f },
+                     { "release", "RELEASE", K::knob, 56.0f, 48.5f, 20.0f, 0.5f },
+                     { "ratio",   "RATIO",   K::knob, 88.0f, 48.5f, 20.0f, 0.3f } } });
 
     {
         // Left half = Blue (Bluesbreaker style), right half = Green (Nobels ODR-1
@@ -174,7 +174,7 @@ static std::vector<PedalDef> build()
     {
         static constexpr std::uint32_t ink = 0xff1f1a2e;
         PedalDef p { "paraTone", "PARA TONE", "EQUALIZER", "Empress ParaEq MKII",
-                     0xff8d73c7, ink, 1, false, 1, 83.0f, 11.0f, D::none, "", 0, 0, {} };
+                     0xff8d73c7, ink, 1, false, 1, 87.5f, 11.0f, D::none, "", 0, 0, {} };
         const float bandX[3] = { 20.0f, 56.0f, 92.0f };
         const char* const qIds[3] = { "lowQ", "midQ", "highQ" };
         const char* const fIds[3] = { "lowFreq", "midFreq", "highFreq" };
@@ -184,12 +184,12 @@ static std::vector<PedalDef> build()
         const char* const gLabels[3] = { "LOW GAIN", "MID GAIN", "HIGH GAIN" };
         for (int b = 0; b < 3; ++b)
         {
-            p.controls.push_back ({ qIds[b], qLabels[b], K::knob, bandX[b], 14.5f, 9.0f, 0.5f });
+            p.controls.push_back ({ qIds[b], qLabels[b], K::knob, bandX[b], 12.0f, 9.0f, 0.5f });
             p.controls.back().qIcons = true;
             p.controls.push_back ({ fIds[b], fLabels[b], K::knob, bandX[b], 34.5f, 17.0f, 0.5f, 1, silver, dark });
-            p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 58.0f, 17.0f, 0.5f, 1, silver, dark });
+            p.controls.push_back ({ gIds[b], gLabels[b], K::knob, bandX[b], 61.5f, 17.0f, 0.5f, 1, silver, dark });
         }
-        p.controls.push_back ({ "volume", "VOLUME", K::knob, 24.0f, 101.0f, 9.0f, 0.5f });   // below the name, where the MKII has its boost
+        p.controls.push_back ({ "volume", "VOLUME", K::knob, 19.0f, 104.0f, 9.0f, 0.5f });   // below the name, where the MKII has its boost
         v.push_back (p);
     }
 

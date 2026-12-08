@@ -645,6 +645,15 @@ static void drawLettering (juce::Graphics& g, const juce::String& text, juce::Fo
     }
 }
 
+/** Width of text as drawTracked lays it out. */
+static float trackedWidth (const juce::String& text, const juce::Font& font, float tracking)
+{
+    float x = 0.0f;
+    for (auto ch : text)
+        x += juce::GlyphArrangement::getStringWidth (font, juce::String::charToString (ch)) + tracking * font.getHeight();
+    return x - (text.isEmpty() ? 0.0f : tracking * font.getHeight());
+}
+
 static void drawDecor (juce::Graphics& g, const PedalDef& def, const BoardModel::PedalState& st, const PedalPainter::Look& look)
 {
     switch (def.decor)
@@ -653,7 +662,12 @@ static void drawDecor (juce::Graphics& g, const PedalDef& def, const BoardModel:
         {
             const auto screen = juce::Rectangle<float> (15.0f, 14.0f, 78.0f, 22.0f);
             g.setColour (bedroom::lcd (g, screen));
-            drawTracked (g, PedalPainter::displayText (def, st).toUpperCase(), Fonts::ui (8.0f, true), 0.06f, screen, juce::Justification::centred);
+            // As large as the screen allows (long names shrink to fit)
+            const auto words = PedalPainter::displayText (def, st).toUpperCase();
+            float size = 12.5f;
+            while (size > 8.0f && trackedWidth (words, Fonts::ui (size, true), 0.04f) > screen.getWidth() - 6.0f)
+                size -= 0.25f;
+            drawTracked (g, words, Fonts::ui (size, true), 0.04f, screen, juce::Justification::centred);
 
             // Machine LEDs either side of the TYPE knob: 4 on the left, 3 on the right
             const int machine = mc::stepIndex (valueOf (def, st, "type"), 7);
@@ -719,7 +733,7 @@ static void drawDecor (juce::Graphics& g, const PedalDef& def, const BoardModel:
                 if (i < litDots)
                     c = i < 5 ? juce::Colour (0xff6dff6a) : i < 8 ? juce::Colour (0xffffc23a) : juce::Colour (0xffff4a3a);
                 g.setColour (c);
-                g.fillEllipse (juce::Rectangle<float> (4.0f, 4.0f).withCentre ({ 24.5f + 7.0f * (float) i, 64.0f }));
+                g.fillEllipse (juce::Rectangle<float> (4.0f, 4.0f).withCentre ({ 24.5f + 7.0f * (float) i, 70.5f }));
             }
             break;
         }
@@ -746,7 +760,7 @@ static float nameSizeFor (const PedalDef& def, float tracking)
     {
         case PedalDef::Decor::display: topLimit = std::max (topLimit, 37.0f); break;
         case PedalDef::Decor::tuner:   topLimit = std::max (topLimit, 51.0f); break;
-        case PedalDef::Decor::meter:   topLimit = std::max (topLimit, 67.0f); break;
+        case PedalDef::Decor::meter:   topLimit = std::max (topLimit, 73.5f); break;
         case PedalDef::Decor::none:    break;
     }
     auto fits = [&] (float size)
@@ -970,26 +984,32 @@ void PedalPainter::drawDirect (juce::Graphics& g, const PedalDef& def, const Boa
             case ControlDef::Kind::toggle: drawToggle (g, c, v); break;
             case ControlDef::Kind::slider: drawSlider (g, c, v); break;
         }
+    }
 
-        if (look.showLabels)
+    // Labels, after all the controls so none of them covers a label. Where a
+    // control sits close below, the label shrinks just enough to clear it.
+    if (look.showLabels)
+        for (size_t i = 0; i < def.controls.size(); ++i)
         {
-            const bool active = look.activeControl == (int) i;
+            if (look.activeControl == (int) i) continue;   // its value tag is drawn last, on top of everything
+            const auto& c = def.controls[i];
             const float below = c.kind == ControlDef::Kind::knob ? c.size * 0.5f + 1.5f
                               : c.kind == ControlDef::Kind::toggle ? c.size * 0.5f + 2.5f
                               : c.size * 0.5f + 1.5f;
-            const float fontH = c.kind == ControlDef::Kind::slider ? 2.9f : 3.4f;
-            const float labelW = c.kind == ControlDef::Kind::slider ? 14.0f : 34.0f;
-            auto area = juce::Rectangle<float> (labelW, fontH + 1.5f).withCentre ({ c.x, c.y + below + fontH * 0.6f });
-            if (active)
+            const float labelW = c.kind == ControlDef::Kind::slider ? 16.0f : 44.0f;
+            float fontH = c.kind == ControlDef::Kind::slider ? 3.5f : 4.8f;
+            const auto label = PedalPainter::labelText (def, st, (int) i);
+            const float halfText = juce::jmin (labelW, trackedWidth (label, Fonts::label (fontH), 0.08f)) * 0.5f;
+            for (const auto& o : def.controls)
             {
-                g.setColour (juce::Colours::black.withAlpha (0.55f));
-                g.fillRoundedRectangle (area.expanded (1.5f, 0.6f), 1.5f);
+                if (&o == &c || o.y <= c.y || std::abs (o.x - c.x) > o.size * 0.5f + halfText + 0.5f) continue;
+                const float room = (o.y - o.size * 0.5f) - (c.y + below) - 1.05f;
+                fontH = juce::jmin (fontH, juce::jmax (3.2f, room / 1.1f));
             }
-            g.setColour (active ? juce::Colours::white : text.withAlpha (0.9f));
-            drawTracked (g, active ? PedalPainter::valueText (def, st, (int) i) : PedalPainter::labelText (def, st, (int) i),
-                         Fonts::label (fontH), 0.08f, area, juce::Justification::centred);
+            const auto area = juce::Rectangle<float> (labelW, fontH + 1.5f).withCentre ({ c.x, c.y + below + fontH * 0.6f });
+            g.setColour (text.withAlpha (0.9f));
+            drawTracked (g, label, Fonts::label (fontH), 0.08f, area, juce::Justification::centred);
         }
-    }
 
     }
 
@@ -1024,6 +1044,28 @@ void PedalPainter::drawDirect (juce::Graphics& g, const PedalDef& def, const Boa
         g.fillRoundedRectangle (body, 10.0f);
         g.setColour (juce::Colours::white.withAlpha (0.16f));
         g.drawRoundedRectangle (juce::Rectangle<float> (0.0f, 0.0f, w, h).expanded (4.0f), 13.0f, 2.0f);
+    }
+
+    // The value being set: about twice the size of the labels, on a dark tag,
+    // over everything else (knobs, name, footswitch)
+    if (drawLive && look.showLabels && look.activeControl >= 0 && look.activeControl < (int) def.controls.size())
+    {
+        const int i = look.activeControl;
+        const auto& c = def.controls[(size_t) i];
+        const float below = c.kind == ControlDef::Kind::knob ? c.size * 0.5f + 1.5f
+                          : c.kind == ControlDef::Kind::toggle ? c.size * 0.5f + 2.5f
+                          : c.size * 0.5f + 1.5f;
+        const auto value = PedalPainter::valueText (def, st, i);
+        const float valueH = c.kind == ControlDef::Kind::slider ? 5.6f : 7.6f;
+        const auto font = Fonts::label (valueH);
+        const float tw = trackedWidth (value, font, 0.04f) + valueH * 0.9f;
+        const auto tag = juce::Rectangle<float> (tw, valueH * 1.35f).withCentre ({ c.x, c.y + below + valueH * 0.72f });
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.fillRoundedRectangle (tag.translated (0.0f, 0.6f).expanded (0.4f), valueH * 0.32f);   // soft drop shadow
+        g.setColour (juce::Colour (0xff141414).withAlpha (0.92f));
+        g.fillRoundedRectangle (tag, valueH * 0.3f);
+        g.setColour (juce::Colours::white);
+        drawTracked (g, value, font, 0.04f, tag, juce::Justification::centred);
     }
 
     if (look.alpha < 1.0f)

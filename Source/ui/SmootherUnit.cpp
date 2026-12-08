@@ -198,6 +198,8 @@ SmootherUnit::SmootherUnit (StompBoxProcessor& p)
         addAndMakeVisible (c);
     spectrum.assign ((size_t) dsp::Smoother::meterPoints, -120.0f);
     cuts.assign ((size_t) dsp::Smoother::maxBands, 0.0f);
+    notchCuts.assign ((size_t) dsp::Smoother::maxNotches, 0.0f);
+    notchHz.assign ((size_t) dsp::Smoother::maxNotches, 0.0f);
     timerCallback();   // show the current state right away
     startTimerHz (30);
 }
@@ -233,6 +235,13 @@ void SmootherUnit::timerCallback()
         const float v = s.meterBandDb[(size_t) b].load (std::memory_order_relaxed);
         changed |= std::abs (v - cuts[(size_t) b]) > 0.01f;
         cuts[(size_t) b] = v;
+    }
+    for (int k = 0; k < dsp::Smoother::maxNotches; ++k)
+    {
+        const float v = s.meterNotchDb[(size_t) k].load (std::memory_order_relaxed);
+        const float hz = s.meterNotchHz[(size_t) k].load (std::memory_order_relaxed);
+        changed |= std::abs (v - notchCuts[(size_t) k]) > 0.01f || (v > 0.01f && std::abs (hz - notchHz[(size_t) k]) > 0.5f);
+        notchCuts[(size_t) k] = v; notchHz[(size_t) k] = hz;
     }
     if (changed)
         repaint (displayBounds().toNearestInt().expanded (2));
@@ -458,7 +467,11 @@ void SmootherUnit::paintDisplay (juce::Graphics& g, juce::Rectangle<float> d)
         {
             float db = 0.0f;
             for (float f : { 0.15f, 0.5f, 0.85f })
-                db = std::max (db, (float) -dsp::Smoother::responseDb (hzAt (d.getX() + (bIdx + f) * bw), cuts.data(), sm.getNumBands(), sm.getQ(), sm.getSampleRate()));
+            {
+                const double hz = hzAt (d.getX() + (bIdx + f) * bw);
+                db = std::max (db, (float) -(dsp::Smoother::responseDb (hz, cuts.data(), sm.getNumBands(), sm.getQ(), sm.getSampleRate())
+                                             + dsp::Smoother::notchResponseDb (hz, notchHz.data(), notchCuts.data(), dsp::Smoother::maxNotches, sm.getNotchQ(), sm.getSampleRate())));
+            }
             deepest = std::max (deepest, db);
             if (db < 1.0f) continue;
             const float depth = juce::jmin (1.0f, db / 20.0f) * cutSpan;

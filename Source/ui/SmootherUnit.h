@@ -78,7 +78,7 @@ private:
     StompBoxProcessor& processor;
     RackButton power, delta;
     RackKnob depth, sharpness, focusLow, focusHigh;
-    std::vector<float> spectrum, cuts;
+    std::vector<float> spectrum, cuts, notchCuts, notchHz;
 };
 
 } // namespace stompbox::ui

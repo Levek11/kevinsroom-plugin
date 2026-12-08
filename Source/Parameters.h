@@ -67,10 +67,10 @@ namespace stompbox::params
         lowRange.setSkewForCentre (900.0f);
         highRange.setSkewForCentre (4000.0f);
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { smootherFocusLow, version }, "Smoother Focus Low", lowRange, 1000.0f,
+            juce::ParameterID { smootherFocusLow, version }, "Smoother Focus Low", lowRange, 100.0f,
             juce::AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction (hz)));
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { smootherFocusHigh, version }, "Smoother Focus High", highRange, 8000.0f,
+            juce::ParameterID { smootherFocusHigh, version }, "Smoother Focus High", highRange, 16000.0f,
             juce::AudioParameterFloatAttributes().withLabel ("Hz").withStringFromValueFunction (hz)));
         layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { smootherDelta, version }, "Smoother Delta", false));
 

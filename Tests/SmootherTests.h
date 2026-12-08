@@ -67,7 +67,7 @@ inline void run (Check check)
         check (l == ref && r == ref, "Smoother: off = untouched");
     }
 
-    SmootherSettings on; on.on = true;   // defaults: depth 6, sharpness 4, focus 1k-8k
+    SmootherSettings on; on.on = true;   // defaults: depth 6, sharpness 4, focus 100 Hz-16 kHz
 
     // A ringing 3 kHz resonance gets cut; the rest of the tone barely moves.
     {
@@ -99,7 +99,8 @@ inline void run (Check check)
 
     // Outside the focus range: untouched.
     {
-        Smoother s; s.prepare (fs, 256); s.setSettings (on);
+        auto narrow = on; narrow.focusLowHz = 1000.0f; narrow.focusHighHz = 8000.0f;
+        Smoother s; s.prepare (fs, 256); s.setSettings (narrow);
         auto l = testSignal (fs, n, 350.0, 0.25), r = l, dry = l;
         run (s, l, r);
         const double res = bandDb (l, n / 2, n, 350.0, fs) - bandDb (dry, n / 2, n, 350.0, fs);
@@ -170,6 +171,72 @@ inline void run (Check check)
         const double rAt2k = bandDb (r, n / 2, n, 2500.0, fs) - bandDb (r0, n / 2, n, 2500.0, fs);
         check (finite && pk < 2.0f, "Smoother: stable at full depth and sharpness");
         check (lAt4k < -3.0 && rAt2k < -3.0, "Smoother: stereo linked (both sides get the same cuts)");
+    }
+
+    // Precision: a ring that falls between two of the fixed bells (3.3 kHz,
+    // between 3175 and 3564 Hz) is cut on the spot, not smeared over a wide area.
+    {
+        Smoother s; s.prepare (fs, 256); s.setSettings (on);
+        auto l = testSignal (fs, n, 3330.0, 0.25, 5), r = l, dry = l;
+        run (s, l, r);
+        const int a = n / 2, b = n;
+        const double res = bandDb (l, a, b, 3330.0, fs) - bandDb (dry, a, b, 3330.0, fs);
+        double side = 0.0;
+        for (double hz : { 3330.0 / std::pow (2.0, 1.0 / 3.0), 3330.0 * std::pow (2.0, 1.0 / 3.0) })
+            side = std::min (side, bandDb (l, a, b, hz, fs) - bandDb (dry, a, b, hz, fs));
+        std::cout << "    3.33 kHz ring (between bells): " << juce::String (res, 1) << " dB on it, "
+                  << juce::String (side, 1) << " dB a third of an octave away\n";
+        check (res < -4.0 && side > -3.0, "Smoother: cuts a ring between the fixed bells precisely");
+    }
+
+    // Low mids: a boxy 240 Hz ring is found (the long analysis) and cut,
+    // without hollowing out 170 Hz or 340 Hz.
+    {
+        Smoother s; s.prepare (fs, 256); s.setSettings (on);
+        auto l = testSignal (fs, n, 240.0, 0.25, 11), r = l, dry = l;
+        run (s, l, r);
+        const int a = n / 2, b = n;
+        const double res = bandDb (l, a, b, 240.0, fs) - bandDb (dry, a, b, 240.0, fs);
+        const double side = std::min (bandDb (l, a, b, 170.0, fs) - bandDb (dry, a, b, 170.0, fs),
+                                      bandDb (l, a, b, 340.0, fs) - bandDb (dry, a, b, 340.0, fs));
+        std::cout << "    240 Hz ring: " << juce::String (res, 1) << " dB on it, " << juce::String (side, 1) << " dB half an octave away\n";
+        check (res < -4.0 && side > -2.0, "Smoother: catches a boxy low-mid ring precisely");
+    }
+
+    // A ring that glides (vibrato) is followed without clicks or blow-ups.
+    {
+        Smoother s; s.prepare (fs, 256); s.setSettings (on);
+        auto l = testSignal (fs, n, 0.0, 0.0, 13);
+        double ph = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            const double hz = 2000.0 * std::pow (2.0, 0.08 * std::sin (2.0 * juce::MathConstants<double>::pi * 5.0 * i / fs));
+            ph += 2.0 * juce::MathConstants<double>::pi * hz / fs;
+            l[(size_t) i] += (float) (0.25 * std::sin (ph));
+        }
+        auto r = l, dry = l;
+        run (s, l, r);
+        bool ok = true; double worstStep = 0.0;
+        for (int i = 1; i < n; ++i)
+        {
+            ok = ok && std::isfinite (l[(size_t) i]);
+            worstStep = std::max (worstStep, (double) std::abs ((l[(size_t) i] - dry[(size_t) i]) - (l[(size_t) i - 1] - dry[(size_t) i - 1])));
+        }
+        check (ok && worstStep < 0.1, "Smoother: follows a gliding ring smoothly (largest step in the cut "
+               + juce::String (worstStep, 3) + ")");
+    }
+
+    // Other sample rates: still catches the ring, stays clean.
+    for (double rate : { 44100.0, 96000.0, 192000.0 })
+    {
+        Smoother s; s.prepare (rate, 256); s.setSettings (on);
+        const int m = (int) (rate * 1.5);
+        auto l = testSignal (rate, m, 3330.0, 0.25, 21), r = l, dry = l;
+        run (s, l, r);
+        bool finite = true;
+        for (auto v : l) finite = finite && std::isfinite (v);
+        const double res = bandDb (l, m / 2, m, 3330.0, rate) - bandDb (dry, m / 2, m, 3330.0, rate);
+        check (finite && res < -4.0, "Smoother at " + juce::String (rate / 1000.0, 1) + " kHz: works (" + juce::String (res, 1) + " dB on the ring)");
     }
 
     // CPU
