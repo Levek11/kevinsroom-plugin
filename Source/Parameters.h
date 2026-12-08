@@ -41,9 +41,9 @@ namespace stompbox::params
         layout.add (std::make_unique<juce::AudioParameterChoice> (
             juce::ParameterID { channel, version }, "Channel", juce::StringArray { "Normal", "Top Boost" }, 1));
 
-        layout.add (makeKnob (volume, "Volume", 0.6f));
+        layout.add (makeKnob (volume, "Volume", 0.65f));
         layout.add (makeKnob (treble, "Treble", 0.6f));
-        layout.add (makeKnob (bass,   "Bass",   0.3f));
+        layout.add (makeKnob (bass,   "Bass",   0.4f));
         layout.add (makeKnob (cut,    "Cut",    0.3f));
         layout.add (makeKnob (master, "Master", 0.65f));
 
@@ -56,9 +56,9 @@ namespace stompbox::params
         // --- Smoother ---------------------------------------------------------
         auto hz = [] (float v, int) { return v >= 1000.0f ? juce::String (v / 1000.0f, v >= 10000.0f ? 1 : 2) + " kHz" : juce::String (juce::roundToInt (v)) + " Hz"; };
         auto one = [] (float v, int) { return juce::String (v, 1); };
-        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { smootherOn, version }, "Smoother", false));
+        layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { smootherOn, version }, "Smoother", true));
         layout.add (std::make_unique<juce::AudioParameterFloat> (
-            juce::ParameterID { smootherDepth, version }, "Smoother Depth", juce::NormalisableRange<float> (0.0f, 20.0f, 0.1f), 6.0f,
+            juce::ParameterID { smootherDepth, version }, "Smoother Depth", juce::NormalisableRange<float> (0.0f, 20.0f, 0.1f), 5.5f,
             juce::AudioParameterFloatAttributes().withLabel ("dB").withStringFromValueFunction ([] (float v, int) { return juce::String (v, 1) + " dB"; })));
         layout.add (std::make_unique<juce::AudioParameterFloat> (
             juce::ParameterID { smootherSharpness, version }, "Smoother Sharpness", juce::NormalisableRange<float> (1.0f, 10.0f, 0.1f), 4.0f,

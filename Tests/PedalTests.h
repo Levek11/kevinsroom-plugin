@@ -398,7 +398,7 @@ void run (Check&& check)
         set (v, "freshSqueeze", "blend", 1.0f);
         set (v, "freshSqueeze", "comp", 0.2f); const double light = range (p, v);
         set (v, "freshSqueeze", "comp", 0.9f); const double heavy = range (p, v);
-        auto d = defaults ("freshSqueeze"); set (d, "freshSqueeze", "blend", 0.0f);
+        auto d = defaults ("freshSqueeze"); set (d, "freshSqueeze", "blend", 0.0f); set (d, "freshSqueeze", "volume", 0.5f);   // unity at noon
         const double dryDb = gainDb (p, d, 0.3);
         auto c = defaults ("freshSqueeze"); const double cleanThd = thd (p, c, 0.3);
         set (c, "freshSqueeze", "dirt", 1.0f); const double dirtThd = thd (p, c, 0.3);
@@ -563,6 +563,7 @@ void run (Check&& check)
             auto v = defaults ("openSky");
             set (v, "openSky", "type", typeValue (m, mc::numReverbs));
             set (v, "openSky", "mix", 1.0f);
+            set (v, "openSky", "predelay", 0.30f);
             const int n = (int) (fsr * 3.0);
             std::vector<float> l ((size_t) n), r ((size_t) n), dry ((size_t) n);
             for (int i = 0; i < n; ++i)
@@ -640,6 +641,7 @@ void run (Check&& check)
             set (v, "openSky", "type", typeValue (mc::shimmer, mc::numReverbs));
             set (v, "openSky", "mix", 1.0f);
             set (v, "openSky", "param1", amount);
+            set (v, "openSky", "predelay", 0.30f);
             const int n = (int) (fsr * 4.0);
             std::vector<float> l ((size_t) n), r ((size_t) n);
             for (int i = 0; i < n; ++i) l[(size_t) i] = r[(size_t) i] = i < fsr * 2 ? (float) (0.2 * std::sin (2 * pi * 220.0 * i / fsr)) : 0.0f;

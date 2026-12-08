@@ -34,21 +34,6 @@ inline juce::Colour lcd (juce::Graphics& g, juce::Rectangle<float> r, float corn
     return juce::Colour (0xff17260f);
 }
 
-/** A yellow sticky note with a handwritten hint. */
-inline void stickyNote (juce::Graphics& g, juce::Rectangle<float> r, float angle, const juce::String& text)
-{
-    juce::Graphics::ScopedSaveState s (g);
-    g.addTransform (juce::AffineTransform::rotation (angle, r.getCentreX(), r.getCentreY()));
-    juce::DropShadow (juce::Colours::black.withAlpha (0.5f), 10, { 2, 5 }).drawForRectangle (g, r.toNearestInt());
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xfffbe78a), r.getX(), r.getY(), juce::Colour (0xffe9cf5c), r.getRight(), r.getBottom(), false));
-    g.fillRect (r);
-    g.setColour (juce::Colour (0xff1d1a2a));
-    g.setFont (Fonts::lettering (15.0f));
-    g.drawFittedText (text, r.reduced (12.0f, 8.0f).toNearestInt(), juce::Justification::centredLeft, 3, 0.9f);
-    g.setColour (juce::Colours::black.withAlpha (0.06f));
-    g.fillRect (r.withTop (r.getBottom() - 6.0f));
-}
-
 /** Embossed label-maker tape: raised white letters on black plastic. */
 inline void labelTape (juce::Graphics& g, juce::Point<float> c, const juce::String& text)
 {
@@ -467,6 +452,9 @@ inline void carpet (juce::Graphics& g, juce::Rectangle<float> r)
     glow (g, { r.getRight(), r.getY() }, r.getWidth() * 0.45f, warm, 0.07f);
 }
 
+/** Ink of the wordmark on the tape. */
+inline juce::Colour wordmarkInk { 0xff7d2526 };   // the rug's red
+
 /** A striped rug with frayed fringe at the ends. */
 inline void stripedRug (juce::Graphics& g, juce::Rectangle<float> r)
 {
@@ -727,9 +715,8 @@ inline void tapeWordmark (juce::Graphics& g, juce::Rectangle<float> area, float 
     const float wR = juce::GlyphArrangement::getStringWidth (font, "ROOM");
     auto t = strip.withSizeKeepingCentre (wK + wR, strip.getHeight()).translated (0.0f, 1.0f);
     g.setFont (font);
-    g.setColour (juce::Colour (0xff1a1718));
+    g.setColour (wordmarkInk);
     g.drawText ("KEVIN'S", t.removeFromLeft (wK), juce::Justification::centredLeft);
-    g.setColour (juce::Colour (0xff1a1718));
     g.drawText ("ROOM", t, juce::Justification::centredLeft);
 }
 

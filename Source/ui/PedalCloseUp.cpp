@@ -9,15 +9,6 @@ using namespace board;
 
 static const juce::String dot = juce::String::charToString ((juce::juce_wchar) 0x00b7);
 
-static juce::String soundNote (const PedalDef& def)
-{
-    switch (def.soundBatch)
-    {
-        case 2:  return "Not modeled yet: its sound arrives in step 2b";
-        default: return "Not modeled yet: its sound arrives in step " + juce::String (def.soundBatch);
-    }
-}
-
 PedalCloseUp::PedalCloseUp (StompBoxProcessor& p, int pedalIndex, std::function<void()> close)
     : processor (p), index (pedalIndex), onClose (std::move (close))
 {
@@ -110,34 +101,6 @@ void PedalCloseUp::paint (juce::Graphics& g)
         PedalPainter::draw (g, def, board.pedal (index), pedal, look);
     }
 
-    // Help pill
-    {
-        const juce::String a = "Drag a knob to adjust  " + dot + "  double-click to reset";
-        const juce::String b = "Click outside to return to the board";
-        const juce::String c = def.soundBatch >= 2 ? soundNote (def) : juce::String();
-        const auto font = Fonts::ui (13.0f);
-        const float aw = juce::GlyphArrangement::getStringWidth (font, a);
-        const float bw = juce::GlyphArrangement::getStringWidth (font, b);
-        const float cw = c.isNotEmpty() ? juce::GlyphArrangement::getStringWidth (font, c) + 48.0f : 0.0f;
-        auto pill = juce::Rectangle<float> (cw + aw + bw + 48.0f + 36.0f, 40.0f).withCentre ({ pedal.getCentreX(), pedal.getBottom() + 22.0f + 20.0f });
-        g.setColour (juce::Colour (0xd9120e0a));
-        g.fillRoundedRectangle (pill, 20.0f);
-        auto inner = pill.reduced (18.0f, 0.0f);
-        g.setFont (font);
-        if (c.isNotEmpty())
-        {
-            g.setColour (juce::Colour (0xffe9b38a));
-            g.drawText (c, inner.removeFromLeft (cw - 48.0f), juce::Justification::centredLeft);
-            g.setColour (colours::faint);
-            g.drawText ("|", inner.removeFromLeft (48.0f), juce::Justification::centred);
-        }
-        g.setColour (colours::textSoft);
-        g.drawText (a, inner.removeFromLeft (aw), juce::Justification::centredLeft);
-        g.setColour (colours::faint);
-        g.drawText ("|", inner.removeFromLeft (48.0f), juce::Justification::centred);
-        g.setColour (colours::textSoft);
-        g.drawText (b, inner, juce::Justification::centredLeft);
-    }
 }
 
 //==============================================================================

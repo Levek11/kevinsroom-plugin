@@ -40,10 +40,10 @@ static std::vector<PedalDef> build()
     // --- Row 1 of the shelf: overdrives ---------------------------------------
     v.push_back ({ "goldenHour", "GOLDEN HOUR", "OVERDRIVE", "JHS Morning Glory V4",
                    0xffb69754, 0xff1e1e1e, 1, false, 1, 84.0f, 11.0f, D::none, "", 0, 0,
-                   { { "volume", "VOLUME", K::knob, 24.0f, 22.0f, 24.0f, 0.45f },
-                     { "drive",  "DRIVE",  K::knob, 88.0f, 22.0f, 24.0f, 0.45f },
+                   { { "volume", "VOLUME", K::knob, 24.0f, 22.0f, 24.0f, 0.47f },
+                     { "drive",  "DRIVE",  K::knob, 88.0f, 22.0f, 24.0f, 0.25f },
                      { "gain",   "GAIN",   K::toggle, 24.0f, 55.0f, 14.0f, 1.0f, 2, dark, light, "HI|LO" },
-                     { "tone",   "TONE",   K::knob, 88.0f, 58.0f, 24.0f, 0.35f } } });
+                     { "tone",   "TONE",   K::knob, 88.0f, 58.0f, 24.0f, 0.40f } } });
 
     v.push_back ({ "scotland", "SCOTLAND", "OVERDRIVE", "JHS Kilt V2",
                    0xffbfc1c3, 0xff1e1e1e, 1, false, 1, 90.0f, 12.0f, D::none, "", 0, 0,
@@ -65,7 +65,7 @@ static std::vector<PedalDef> build()
     // --- Row 2: compressors and the dual overdrive ------------------------------
     v.push_back ({ "freshSqueeze", "FRESH\nSQUEEZE", "COMPRESSOR", "JHS Pulp 'N' Peel V4",
                    0xffef7822, 0xff1e1e1e, 1, false, 1, 86.0f, 12.0f, D::none, "", 0, 0,
-                   { { "volume", "VOLUME", K::knob, 26.0f, 24.0f, 20.0f, 0.5f, 1, cream, dark },
+                   { { "volume", "VOLUME", K::knob, 26.0f, 24.0f, 20.0f, 0.45f, 1, cream, dark },
                      { "comp",   "COMP",   K::knob, 86.0f, 24.0f, 20.0f, 0.5f, 1, cream, dark },
                      { "eq",     "EQ",     K::knob, 26.0f, 59.0f, 20.0f, 0.5f, 1, cream, dark },
                      { "blend",  "BLEND",  K::knob, 86.0f, 59.0f, 20.0f, 0.7f, 1, cream, dark },
@@ -101,11 +101,11 @@ static std::vector<PedalDef> build()
     {
         static const char* const top[4] = { "decay", "predelay", "mix", "tone" };
         static const char* const bot[4] = { "param1", "param2", "mod", "level" };
-        const float topDef[4] = { 0.55f, 0.30f, 0.35f, 0.50f };
+        const float topDef[4] = { 0.55f, 0.4055f, 0.23f, 0.50f };   // pre-delay 100 ms, mix 2.3
         const float botDef[4] = { 0.50f, 0.50f, 0.40f, 0.50f };
         PedalDef p { "openSky", "OPEN SKY", "REVERB", "Strymon BigSky",
-                     0xff27a8c8, 0xff0f2a33, 2, true, 1, 85.0f, 14.0f, D::display, "SHIMMER", 0xff7fe7ff, 0,
-                     bigDigital (machines::reverbSteps, top, bot, topDef, botDef, 1.0f) };
+                     0xff27a8c8, 0xff0f2a33, 2, true, 1, 85.0f, 14.0f, D::display, "CLOUD", 0xff7fe7ff, 0,
+                     bigDigital (machines::reverbSteps, top, bot, topDef, botDef, 5.0f / 6.0f) };
         static const char* const topLabels[4] = { "DECAY", "PRE-DELAY", "MIX", "TONE" };
         static const char* const botLabels[4] = { "PARAM 1", "PARAM 2", "MOD", "LEVEL" };
         for (int i = 0; i < 4; ++i) { p.controls[(size_t) i + 1].label = topLabels[i]; p.controls[(size_t) i + 5].label = botLabels[i]; }
@@ -131,7 +131,7 @@ static std::vector<PedalDef> build()
                    0xff292a2c, light, 1, true, 1, 83.0f, 12.0f, D::none, "", 0, 0,
                    { { "tone",    "TONE",    K::knob, 23.0f, 20.0f, 24.0f, 0.4f, 1, cream, dark },
                      { "repeats", "FDBK",    K::knob, 89.0f, 20.0f, 24.0f, 0.40f, 1, cream, dark },
-                     { "mix",     "LEVEL",   K::knob, 56.0f, 32.0f, 24.0f, 0.40f, 1, cream, dark },
+                     { "mix",     "LEVEL",   K::knob, 56.0f, 32.0f, 24.0f, 0.30f, 1, cream, dark },
                      { "rate",    "RATE",    K::knob, 23.0f, 56.0f, 24.0f, 0.25f, 1, cream, dark },
                      { "depth",   "DEPTH",   K::knob, 89.0f, 56.0f, 24.0f, 0.70f, 1, cream, dark } } });
 
@@ -164,9 +164,9 @@ static std::vector<PedalDef> build()
     // RELEASE and THRESH on top, REDUCTION centred below.
     v.push_back ({ "suppressor", "SUPPRESSOR", "NOISE GATE", "Electro-Harmonix Silencer",
                    0xff344d78, 0xfff1ede5, 1, false, 1, 86.0f, 10.5f, D::none, "", 0, 0,
-                   { { "release",   "RELEASE",   K::knob, 26.0f, 22.0f, 26.0f, 0.30f },
-                     { "threshold", "THRESH",    K::knob, 86.0f, 22.0f, 26.0f, 0.30f },
-                     { "reduction", "REDUCTION", K::knob, 56.0f, 52.0f, 26.0f, 0.75f } } });
+                   { { "release",   "RELEASE",   K::knob, 26.0f, 22.0f, 26.0f, 0.2949f },   // 50 ms
+                     { "threshold", "THRESH",    K::knob, 86.0f, 22.0f, 26.0f, 0.4615f },   // -50 dB
+                     { "reduction", "REDUCTION", K::knob, 56.0f, 52.0f, 26.0f, 0.4595f } } });   // -30 dB
 
     // Para Tone: laid out like the ParaEq MKII: three band columns (Q on top,
     // then FREQ, then GAIN), the name, and VOLUME. One footswitch. Works mono or

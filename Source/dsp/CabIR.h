@@ -28,6 +28,9 @@ struct IRData
     /** Reads a WAV/AIFF file. Multichannel files are summed to mono. */
     static juce::Result loadFromFile (const juce::File& file, IRData& out);
 
+    /** Reads a WAV/AIFF held in memory (e.g. the built-in default IR). */
+    static juce::Result loadFromMemory (const void* data, size_t size, const juce::String& name, IRData& out);
+
     juce::ValueTree toValueTree (const juce::Identifier& type = treeType) const;
     static IRData fromValueTree (const juce::ValueTree& tree, const juce::Identifier& type = treeType);
 

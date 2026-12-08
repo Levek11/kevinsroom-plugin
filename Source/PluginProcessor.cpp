@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include "StompBoxAssets.h"
 #include "PluginEditor.h"
 
 using namespace stompbox;
@@ -26,6 +27,17 @@ StompBoxProcessor::StompBoxProcessor()
     engine.setBoard (board);
 
     engine.setAutomaticQuality();   // Live / Studio follows Logic's buffer (see Engine::process)
+
+    // A new instance starts with the built-in York Audio VX30 2x12 Blue IR
+    // (a saved project restores whatever it had, including no IR).
+    IRData ir;
+    if (IRData::loadFromMemory (StompBoxAssets::YA_VX30_212_BLU_Mix_01_wav, (size_t) StompBoxAssets::YA_VX30_212_BLU_Mix_01_wavSize,
+                                "YA VX30 212 BLU Mix 01", ir).wasOk())
+    {
+        irs[0] = std::move (ir);
+        engine.getCab().load (irs[0], irs[1], cabLinked);
+        ++irVersion;
+    }
 }
 
 //==============================================================================

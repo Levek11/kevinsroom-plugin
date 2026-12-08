@@ -59,6 +59,7 @@ MainView::MainView (StompBoxProcessor& p) : processor (p), pedalboard (p), ampCa
     addChildComponent (pedalboard);
     addChildComponent (ampCab);
     addChildComponent (smoother);
+    addChildComponent (sizePrompt);
     showTab (0);
 }
 
@@ -71,14 +72,45 @@ void MainView::updateBoardSizeButtons()
 
 void MainView::setBoardSize (int size)
 {
-    const int sentBack = processor.editBoard ([size] (stompbox::board::BoardModel& b)
+    using stompbox::board::BoardModel;
+    const auto current = processor.getBoard();
+    if ((int) current.getSize() == size)
+        return;
+
+    // Would any pedals have to come off? Try it on a copy first.
+    auto trial = current;
+    trial.setSize ((BoardModel::Size) size);
+    juce::StringArray shelved;
+    int pedalsOn = 0, slotsUsed = 0;
+    const auto& cat = stompbox::board::catalog();
+    for (int i = 0; i < (int) cat.size(); ++i)
+        if (current.isOnBoard (i))
+        {
+            ++pedalsOn; slotsUsed += cat[(size_t) i].slots;
+            if (! trial.isOnBoard (i)) shelved.add (displayName (cat[(size_t) i]));
+        }
+
+    auto apply = [this, size]
     {
-        return b.setSize ((stompbox::board::BoardModel::Size) size);
-    });
+        processor.editBoard ([size] (BoardModel& b) { return b.setSize ((BoardModel::Size) size); });
+        updateBoardSizeButtons();
+    };
+
+    if (shelved.isEmpty()) { apply(); return; }
+
+    // Keep the current size selected until the user decides.
     updateBoardSizeButtons();
-    if (sentBack > 0)
-        pedalboard.showNote (juce::String (sentBack) + (sentBack == 1 ? " pedal didn't fit and went back to the shelf"
-                                                                     : " pedals didn't fit and went back to the shelf"));
+    const char* const names[3] = { "Small", "Medium", "Large" };
+    const int slots[3] = { 6, 10, 14 };
+    const int n = shelved.size();
+    const auto list = n == 1 ? shelved[0]
+                    : shelved.joinIntoString (", ", 0, n - 1) + " and " + shelved[n - 1];
+    const auto title = juce::String ("Switch to the ") + names[size] + " board?";
+    const auto body = juce::String ("The ") + names[size] + " board has " + juce::String (slots[size]) + " slots, but your pedals use "
+                    + juce::String (slotsUsed) + ". If you switch, " + list + (n == 1 ? " goes" : " go") + " back to the shelf.\n\n"
+                    + "To choose which pedals stay, take pedals off the board until they fit in " + juce::String (slots[size]) + " slots.";
+    sizePrompt.show (title, body, juce::String ("Keep ") + names[(int) current.getSize()],
+                     juce::String ("Switch anyway"), apply);
 }
 
 void MainView::showTab (int index)
@@ -115,6 +147,88 @@ void MainView::resized()
     pedalboard.setBounds (r);
     ampCab.setBounds (r);
     smoother.setBounds (r);
+    sizePrompt.setBounds (getLocalBounds());
+}
+
+//==============================================================================
+BoardSizePrompt::BoardSizePrompt()
+{
+    setWantsKeyboardFocus (true);
+    keep.onClick = [this] { dismiss(); };
+    confirm.onClick = [this] { auto a = confirmAction; dismiss(); if (a) a(); };
+    confirm.setColour (juce::TextButton::buttonColourId, colours::accent);
+    confirm.setColour (juce::TextButton::textColourOffId, colours::text);
+    addAndMakeVisible (keep);
+    addAndMakeVisible (confirm);
+}
+
+void BoardSizePrompt::show (const juce::String& t, const juce::String& b, const juce::String& keepLabel,
+                            const juce::String& confirmLabel, std::function<void()> onConfirm)
+{
+    title = t; body = b; confirmAction = std::move (onConfirm);
+    keep.setButtonText (keepLabel);
+    confirm.setButtonText (confirmLabel);
+    setVisible (true);
+    toFront (true);
+    resized();
+    grabKeyboardFocus();
+    repaint();
+}
+
+void BoardSizePrompt::dismiss()
+{
+    confirmAction = nullptr;
+    setVisible (false);
+}
+
+juce::Rectangle<float> BoardSizePrompt::cardBounds() const
+{
+    return juce::Rectangle<float> (560.0f, 300.0f).withCentre (getLocalBounds().toFloat().getCentre());
+}
+
+void BoardSizePrompt::resized()
+{
+    auto buttons = cardBounds().reduced (32.0f).removeFromBottom (48.0f).toNearestInt();
+    confirm.setBounds (buttons.removeFromRight (190));
+    buttons.removeFromRight (12);
+    keep.setBounds (buttons.removeFromRight (190));
+}
+
+void BoardSizePrompt::paint (juce::Graphics& g)
+{
+    g.fillAll (juce::Colours::black.withAlpha (0.55f));
+    const auto card = cardBounds();
+    juce::DropShadow (juce::Colours::black.withAlpha (0.6f), 40, { 0, 16 }).drawForRectangle (g, card.toNearestInt());
+    g.setColour (colours::card);
+    g.fillRoundedRectangle (card, 14.0f);
+    g.setColour (colours::cardBorder);
+    g.drawRoundedRectangle (card.reduced (0.5f), 14.0f, 1.0f);
+
+    auto inner = card.reduced (32.0f, 28.0f);
+    g.setColour (colours::text);
+    g.setFont (Fonts::lettering (30.0f));
+    g.drawText (title, inner.removeFromTop (44.0f), juce::Justification::centredLeft);
+    inner.removeFromTop (10.0f);
+    inner.removeFromBottom (68.0f);
+    g.setColour (colours::textSoft);
+    g.setFont (Fonts::mono (15.0f));
+    juce::AttributedString as;
+    as.append (body, Fonts::mono (15.0f), colours::textSoft);
+    as.setLineSpacing (5.0f);
+    as.setWordWrap (juce::AttributedString::byWord);
+    as.draw (g, inner);
+}
+
+void BoardSizePrompt::mouseDown (const juce::MouseEvent& e)
+{
+    if (! cardBounds().contains (e.position)) dismiss();   // click outside = keep the board as it is
+}
+
+bool BoardSizePrompt::keyPressed (const juce::KeyPress& k)
+{
+    if (k == juce::KeyPress::escapeKey) { dismiss(); return true; }
+    if (k == juce::KeyPress::returnKey) { keep.triggerClick(); return true; }
+    return false;
 }
 
 void MainView::paint (juce::Graphics& g)

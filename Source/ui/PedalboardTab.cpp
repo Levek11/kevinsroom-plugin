@@ -35,11 +35,6 @@ void PedalboardTab::timerCallback()
         repaint (pedalRectLocal (i).toNearestInt().expanded (2));
         if (closeUp != nullptr && closeUp->getPedalIndex() == i) closeUp->repaint();
     }
-    if (note.isNotEmpty() && juce::Time::getMillisecondCounter() > noteUntil)
-    {
-        note.clear();
-        repaint();
-    }
 }
 
 void PedalboardTab::refreshModel()
@@ -49,13 +44,6 @@ void PedalboardTab::refreshModel()
     updateGeometry();
     repaint();
     if (closeUp != nullptr) closeUp->repaint();
-}
-
-void PedalboardTab::showNote (const juce::String& text)
-{
-    note = text;
-    noteUntil = juce::Time::getMillisecondCounter() + 4500;
-    repaint();
 }
 
 void PedalboardTab::resized()
@@ -342,7 +330,6 @@ void PedalboardTab::paint (juce::Graphics& g)
     drawCables (g);
     drawJacks (g);
     if (drag.active()) drawDropTargets (g);
-    drawCaption (g);
     drawShelf (g);
     if (drag.active()) drawGhost (g);
 }
@@ -536,20 +523,6 @@ void PedalboardTab::drawGhost (juce::Graphics& g)
     PedalPainter::Look look;
     look.alpha = 0.95f;
     PedalPainter::draw (g, def, model.pedal (drag.index), r, look);
-}
-
-void PedalboardTab::drawCaption (juce::Graphics& g)
-{
-    juce::String text;
-    if (drag.active())
-        text = "Dragging " + displayName (catalog()[(size_t) drag.index]) + "  " + dot + "  " + (drag.overShelf ? "drop on the shelf to put it back" : "open slots are outlined");
-    else if (note.isNotEmpty())
-        text = note;
-    else
-        return;   // no permanent hint: the note only appears while dragging or to say something happened
-
-    // Temporary messages on a sticky note, bottom-left corner
-    bedroom::stickyNote (g, { 22.0f, mainArea().getBottom() - 92.0f, 300.0f, 72.0f }, -0.025f, text.replace ("  " + dot + "  ", "\n"));
 }
 
 void PedalboardTab::drawShelfFurniture (juce::Graphics& g)

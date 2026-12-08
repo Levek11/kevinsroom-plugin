@@ -4,19 +4,16 @@ namespace stompbox
 {
 
 //==============================================================================
-juce::Result IRData::loadFromFile (const juce::File& file, IRData& out)
+static juce::Result readIR (juce::AudioFormatReader* rawReader, const juce::String& name, IRData& out)
 {
-    juce::AudioFormatManager formats;
-    formats.registerBasicFormats();
-
-    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+    std::unique_ptr<juce::AudioFormatReader> reader (rawReader);
     if (reader == nullptr)
-        return juce::Result::fail ("Couldn't read \"" + file.getFileName() + "\". Use a WAV or AIFF impulse response.");
+        return juce::Result::fail ("Couldn't read \"" + name + "\". Use a WAV or AIFF impulse response.");
 
     if (reader->sampleRate <= 0.0 || reader->lengthInSamples <= 0)
-        return juce::Result::fail ("\"" + file.getFileName() + "\" is empty.");
+        return juce::Result::fail ("\"" + name + "\" is empty.");
 
-    const auto maxLen = (juce::int64) std::ceil (reader->sampleRate * maxSeconds);
+    const auto maxLen = (juce::int64) std::ceil (reader->sampleRate * IRData::maxSeconds);
     const int length = (int) std::min (reader->lengthInSamples, maxLen);
     const int chans = (int) juce::jlimit (1u, 8u, reader->numChannels);
 
@@ -24,7 +21,7 @@ juce::Result IRData::loadFromFile (const juce::File& file, IRData& out)
     reader->read (&raw, 0, length, 0, true, chans > 1);
 
     IRData ir;
-    ir.name = file.getFileNameWithoutExtension();
+    ir.name = name;
     ir.sampleRate = reader->sampleRate;
     ir.samples.setSize (1, length);
     ir.samples.clear();
@@ -32,10 +29,24 @@ juce::Result IRData::loadFromFile (const juce::File& file, IRData& out)
         ir.samples.addFrom (0, 0, raw, c, 0, length, 1.0f / (float) chans);
 
     if (ir.samples.getMagnitude (0, 0, length) <= 1.0e-6f)
-        return juce::Result::fail ("\"" + file.getFileName() + "\" is silent.");
+        return juce::Result::fail ("\"" + name + "\" is silent.");
 
     out = std::move (ir);
     return juce::Result::ok();
+}
+
+juce::Result IRData::loadFromFile (const juce::File& file, IRData& out)
+{
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    return readIR (formats.createReaderFor (file), file.getFileNameWithoutExtension(), out);
+}
+
+juce::Result IRData::loadFromMemory (const void* data, size_t size, const juce::String& name, IRData& out)
+{
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+    return readIR (formats.createReaderFor (std::make_unique<juce::MemoryInputStream> (data, size, false)), name, out);
 }
 
 bool IRData::sameAs (const IRData& o) const

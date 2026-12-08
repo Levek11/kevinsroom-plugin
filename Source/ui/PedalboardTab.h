@@ -29,8 +29,6 @@ public:
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
 
-    /** Brief note in the caption (e.g. after resizing the board). */
-    void showNote (const juce::String& text);
 
     static constexpr int shelfWidth = 360;
 
@@ -70,7 +68,6 @@ private:
     juce::Image background;      // cached room + rug + board + shelf furniture
     juce::String backgroundKey;
     void drawGhost (juce::Graphics&);
-    void drawCaption (juce::Graphics&);
 
     // --- Drag ---------------------------------------------------------------
     void updateDragTarget (juce::Point<float> local);
@@ -104,8 +101,6 @@ private:
         bool active() const { return index >= 0; }
     } drag;
 
-    juce::String note;
-    juce::uint32 noteUntil = 0;
 
     std::unique_ptr<PedalCloseUp> closeUp;
 

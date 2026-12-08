@@ -23,6 +23,28 @@ struct SegmentButton : juce::Button
     void paintButton (juce::Graphics&, bool over, bool down) override;
 };
 
+/** Asks before switching to a board too small for the pedals on it. */
+class BoardSizePrompt : public juce::Component
+{
+public:
+    BoardSizePrompt();
+    /** title/body: the question; confirm: the button label for going ahead. */
+    void show (const juce::String& title, const juce::String& body, const juce::String& keepLabel,
+               const juce::String& confirmLabel, std::function<void()> onConfirm);
+    void dismiss();
+
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    bool keyPressed (const juce::KeyPress&) override;
+
+private:
+    juce::Rectangle<float> cardBounds() const;
+    juce::String title, body;
+    std::function<void()> confirmAction;
+    juce::TextButton keep, confirm;
+};
+
 /** Everything inside the window, laid out at a fixed design size and scaled. */
 class MainView : public juce::Component
 {
@@ -46,6 +68,7 @@ private:
     PedalboardTab pedalboard;
     AmpCabTab ampCab;
     SmootherTab smoother;
+    BoardSizePrompt sizePrompt;
 };
 
 } // namespace stompbox::ui
